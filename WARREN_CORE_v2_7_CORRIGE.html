@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WARREN"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>WARREN CORE v2.6</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--panel2:#19283d;--ink:#edf4ff;--muted:#9aacc4;--line:#2b3b52;--accent:#6da2ff;--good:#57d6a0;--warn:#ffbf69}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif}main{max-width:900px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{margin:0;font-size:1.55rem}.sub,.muted,small{color:var(--muted)}.status{font-size:.82rem;border:1px solid var(--line);border-radius:30px;padding:5px 10px}nav{display:flex;gap:7px;overflow:auto;padding:14px 0}button,select{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);padding:10px 13px;background:var(--panel2);color:var(--ink)}button.primary{background:var(--accent);border-color:var(--accent);color:#081326;font-weight:650}button:disabled{opacity:.5;cursor:wait}nav button[aria-selected=true]{background:var(--accent);color:#081326}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:9px 0}input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#0b1525;color:var(--ink);padding:12px;font:inherit}textarea{min-height:100px;resize:vertical}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chatlog{display:flex;flex-direction:column;gap:10px;margin:12px 0}.bubble{padding:12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.user{background:#203a5d;align-self:flex-end;max-width:92%}.assistant{background:var(--panel2);align-self:stretch}.item{padding:10px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}.good{color:var(--good)}.warn{color:var(--warn)}.hidden{display:none}.tag{font-size:.75rem;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:20px}.foot{margin-top:20px;font-size:.8rem;color:var(--muted)}@media(max-width:540px){main{padding:12px}.row.stack{flex-direction:column;align-items:stretch}}
+label{color:var(--muted);font-size:.9rem}#reviewResult,#deviceStatus,#serverInfo{white-space:pre-wrap}#lock{text-align:center}code{background:#0b1525;padding:1px 5px;border-radius:5px}
+:root{color-scheme:dark light;--bg:#0e0f13;--panel:#16181d;--panel2:#1e2128;--line:#2a2d35;--ink:#ececf1;--muted:#9a9fab;--accent:#6270f2;--good:#4ade80;--warn:#fbbf24}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--panel:#f6f7f9;--panel2:#eceef2;--line:#dfe2e8;--ink:#1a1c21;--muted:#656b78;--accent:#4f5ef7;--good:#15803d;--warn:#b45309}}
+body{font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:760px;padding:0 16px 16px}
+header{position:sticky;top:0;z-index:10;flex-wrap:nowrap;padding:10px 0;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px;flex:1}.brand h1{font-size:1.05rem;letter-spacing:.08em}.brand .sub{font-size:.72rem}
+.logo{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),#c084fc)}
+#menuBtn{border:0;background:none;font-size:1.4rem;padding:6px 10px}
+.status{white-space:nowrap}.status.good{color:var(--good)}
+button,select{border-radius:12px;transition:background .15s,transform .1s}button:active{transform:scale(.97)}
+button.primary,nav button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+input,textarea{background:var(--panel2)}
+.panel{border-radius:16px}.user{background:var(--panel2)}code{background:var(--panel2)}
+nav{position:fixed;z-index:30;top:0;bottom:0;left:0;width:min(84vw,290px);flex-direction:column;gap:4px;background:var(--panel);border-right:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) 12px 16px;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
+nav.open{transform:none;visibility:visible;transition:transform .25s}
+nav button{width:100%;text-align:left;border:0;background:none}nav button::before{content:attr(data-i);display:inline-block;width:1.8em}
+#scrim{position:fixed;inset:0;z-index:20;background:#0008;opacity:0;pointer-events:none;transition:opacity .25s}#scrim.open{opacity:1;pointer-events:auto}
+#chat:not(.hidden){display:flex;flex-direction:column;min-height:calc(100dvh - 80px)}
+#chat{background:none;border:0;padding:0}
+#chat.empty #chatlog{display:none}#chat:not(.empty) #hero{display:none}
+#hero{flex:1;text-align:center;padding:9vh 0 20px}#hero .logo{width:64px;height:64px;font-size:1.8rem;margin:0 auto 16px}#hero h2{font-size:1.5rem;margin:0 0 18px}
+.chips{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));text-align:left}.chip{background:var(--panel);border-radius:14px;padding:14px;font-size:.92rem}
+#chatlog{flex:1;gap:20px;padding:8px 0}
+#chatlog .bubble{animation:in .25s ease}
+#chatlog .user{align-self:flex-end;max-width:85%;border-radius:20px 20px 6px 20px}
+#chatlog .assistant{background:none;padding:0 0 0 42px;position:relative;line-height:1.65}
+#chatlog .assistant::before{content:"W";position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),#c084fc)}
+#chatlog .tag{display:inline-block;margin-top:8px}
+.typing i{display:inline-block;width:7px;height:7px;margin:11px 2px 0;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-4px)}}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.composer{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 25%)}
+.composer .box{display:flex;align-items:flex-end;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:26px;padding:6px 8px 6px 16px}
+.composer .box:focus-within{border-color:var(--accent)}
+#prompt{border:0;background:none;outline:none;min-height:0;max-height:220px;resize:none;padding:9px 0}
+#mic,#send{width:42px;height:42px;padding:0;border-radius:50%;flex:none}#mic{background:none;border:0}
+.mini{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.mini button{background:none;border:0;padding:4px 8px;font-size:.8rem;color:var(--muted)}.mini small{margin-left:auto;font-size:.7rem}
+#voiceUI{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}#voiceUI[hidden]{display:none}
+#orb{width:150px;height:150px;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 35% 30%,#c084fc,var(--accent));box-shadow:0 0 60px color-mix(in srgb,var(--accent) 55%,transparent)}
+#voiceUI[data-st=listen] #orb{animation:pl 1.6s ease-in-out infinite}#voiceUI[data-st=think] #orb{animation:br 1s ease-in-out infinite}#voiceUI[data-st=speak] #orb{animation:pl .7s ease-in-out infinite}
+@keyframes pl{50%{transform:scale(1.12)}}@keyframes br{50%{opacity:.45}}
+#vState{font-size:1.1rem;font-weight:600}#vText{min-height:3em;max-height:30vh;overflow:auto;color:var(--muted);max-width:520px}#mic.rec{background:#e5484d;color:#fff}
+#memAsk{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;font-size:.85rem}#memAsk span{flex:1}#memAsk button{padding:6px 10px}
+#usedBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;font-size:.85rem;max-height:30vh;overflow:auto}
+#skProp[hidden],#memAsk[hidden],#usedBox[hidden],#toast[hidden]{display:none}#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:8px 16px;border-radius:20px;z-index:60;font-size:.85rem}
+.memrow{display:flex;gap:8px;align-items:center}.memrow input,.memrow select{flex:1}.chk{display:flex;gap:8px;align-items:center;font-size:.85rem}.chk input{width:auto}
+pre#evDiff{max-height:40vh;overflow:auto;font-size:.72rem;white-space:pre-wrap;background:var(--panel2);padding:8px;border-radius:10px}#evDiff .add{color:var(--good)}#evDiff .del{color:#f87171}#evBox[hidden]{display:none}.live{margin:4px 0}#brief .item{margin:6px 0;text-align:left;font-size:.9rem}.kbtxt{white-space:pre-line;font-size:.9rem;margin:8px 0}details.item summary{cursor:pointer}</style></head><body><div id="voiceUI" hidden data-st="listen"><div id="orb" role="button" aria-label="Interrompre ou valider"></div><div id="vState"></div><div id="vText"></div><button id="vClose">✕ Terminer</button></div><div id="toast" hidden></div><main>
+<header><button id="menuBtn" aria-label="Menu">☰</button><div class="brand"><span class="logo">W</span><div><h1>WARREN</h1><div class="sub">Assistant personnel · v2.6</div></div></div><div id="connection" class="status">Vérification…</div></header>
+<nav id="nav" aria-label="Navigation"><button data-tab="chat" aria-selected="true">Discuter</button><button data-tab="modules">Modules</button><button data-tab="kb">Savoirs</button><button data-tab="memory">Mémoire</button><button data-tab="tasks">Actions & projets</button><button data-tab="translate">Traduction</button><button data-tab="review">Évolution</button><button data-tab="lab">Laboratoire</button><button data-tab="human">Humain</button><button data-tab="health">Santé</button><button data-tab="apps">Apps</button><button data-tab="security">Sécurité</button><button data-tab="status">Statut</button><button data-tab="settings">Réglages</button></nav><div id="scrim"></div>
+<section id="chat" class="panel"><div id="hero"><div class="logo">W</div><h2 id="heroTitle">Comment puis-je t’aider ?</h2><div id="brief"></div><div class="chips"><button class="chip" data-s="Fais-moi mon briefing du jour : mes tâches, mes rappels et mes priorités.">☀️ Mon briefing du jour</button><button class="chip" data-s="Organise mon projet en étapes">📋 Organise mon projet en étapes</button><button class="chip" data-s="Explique-moi un concept scientifique simplement">🔬 Explique un concept scientifique</button><button class="chip" data-s="Aide-moi à préparer un plan pour la semaine">🗓 Prépare mon plan de la semaine</button><button class="chip" data-s="Aide-moi à comprendre un code python">💻 Aide-moi avec du code</button></div></div>
+<div id="chatlog" class="chatlog" aria-live="polite"></div>
+<div class="composer"><div id="memAsk" hidden><span id="memAskText"></span><button id="memYes" class="primary">Retenir</button><button id="memNo">Non</button></div><div id="usedBox" hidden></div><div class="box"><textarea id="prompt" rows="1" aria-label="Ton message" placeholder="Écris ou dicte ta demande…"></textarea><button id="mic" title="Dicter" aria-label="Dicter">🎙</button><button id="voiceBtn" title="Mode vocal" aria-label="Mode vocal">🎧</button><button id="send" class="primary" aria-label="Envoyer">➤</button></div><div class="mini"><button id="speak">🔊 Lire</button><button id="copyBtn">📋 Copier</button><button id="up" aria-label="Bonne réponse">👍</button><button id="down" aria-label="Mauvaise réponse">👎</button><button id="usedBtn">🧠 Notes utilisées</button><button id="clearChat">🗑 Effacer</button><small>Échanges conservés sur cet appareil.</small></div></div></section>
+<section id="memory" class="panel hidden"><h2>Mémoire personnelle</h2><div class="field"><label for="memo">Information à mémoriser</label><textarea id="memo" placeholder="Ex. Mon projet prioritaire est…"></textarea></div><div class="actions"><button id="saveMemo" class="primary">Mémoriser</button><button id="export">Exporter mes données</button><button id="importBtn">Importer une sauvegarde</button><input id="importFile" type="file" accept="application/json" class="hidden"></div><div class="field memrow"><input id="searchMemo" placeholder="Rechercher dans la mémoire"><select id="memCat" aria-label="Catégorie"><option value="">Toutes</option><option>personne</option><option>projet</option><option>préférence</option><option>santé</option><option>note</option></select></div><label class="chk"><input type="checkbox" id="autoMem"> Enregistrer les faits personnels sans demander</label><div class="actions"><button id="tidyMem">Fusionner les doublons</button></div><div id="memories"></div></section>
+<section id="tasks" class="panel hidden"><h2>Actions & projets</h2><div class="field"><label for="goal">Objectif à organiser</label><input id="goal" placeholder="Ex. Préparer mon projet…"></div><button id="plan" class="primary">Construire un plan</button><button id="planToTasks">➕ Étapes → tâches</button><div id="planResult"></div><hr style="border-color:var(--line);margin:18px 0"><h3>Liste de tâches</h3><div class="row stack"><input id="taskInput" placeholder="Nouvelle tâche"><button id="addTask" class="primary">Ajouter</button></div><div id="tasksList"></div></section>
+<section id="translate" class="panel hidden">
+<h2>WARREN LIVE — Interprète vocal</h2>
+<p class="muted">La personne parle dans sa langue : WARREN traduit en français et te le prononce. Tu réponds en français : WARREN traduit dans la langue choisie et le prononce pour ton interlocuteur.</p>
+<div class="grid">
+<div class="field"><label for="liveTarget">Langue de l’autre personne</label><select id="liveTarget"><option value="en-US">Anglais</option><option value="de-DE">Allemand</option><option value="es-ES">Espagnol</option><option value="fr-FR">Français</option><option value="it-IT">Italien</option><option value="pt-PT">Portugais</option></select></div>
+<div class="field"><label for="liveMode">Mode de conversation</label><select id="liveMode"><option value="turns">Conversation alternée (recommandé)</option><option value="manual">Écoute manuelle à chaque tour</option></select></div>
+</div>
+<div class="actions"><button id="liveStart" class="primary">🎙 Démarrer l’interprète</button><button id="liveStop">Arrêter</button><button id="liveListenOther">Écouter la personne</button><button id="liveListenMe">Écouter ma réponse</button></div>
+<div id="liveState" class="item" aria-live="polite">En attente. Appuie sur « Démarrer l’interprète ».</div>
+<div class="grid">
+<div class="bubble assistant"><b>Ce que la personne dit</b><div id="liveOriginal" class="live">—</div></div>
+<div class="bubble assistant"><b>Traduction française pour toi</b><div id="liveFrench" class="live">—</div></div>
+<div class="bubble assistant"><b>Ce que tu dis</b><div id="liveMyWords" class="live">—</div></div>
+<div class="bubble assistant"><b>Traduction pour la personne</b><div id="liveForeign" class="live">—</div></div>
+</div>
+<div class="item"><b>Voix personnelle</b><p class="muted" id="cloneStatus">La traduction parlée utilise actuellement les voix installées sur ton Samsung. La reproduction de ta véritable voix n’est pas encore intégrée : elle nécessite un moteur de clonage vocal multilingue compatible. WARREN ne prétendra pas parler avec ta voix tant que cette fonction ne sera pas réellement connectée.</p></div>
+<div class="item"><b>Mode hors connexion</b><p class="muted">La reconnaissance vocale et la traduction peuvent dépendre d’Internet et des packs de langues installés. Le mode entièrement hors ligne sera activé seulement après installation et test des modèles locaux.</p></div>
+<hr style="border-color:var(--line);margin:18px 0">
+<h3>Traduction écrite</h3>
+<div class="field"><label for="sourceText">Texte</label><textarea id="sourceText" placeholder="Texte à traduire"></textarea></div>
+<div class="row"><label for="targetLang">Vers</label><select id="targetLang"><option>Français</option><option>Anglais</option><option>Espagnol</option><option>Allemand</option><option>Italien</option><option>Portugais</option><option>Arabe</option><option>Chinois</option></select><button id="translateBtn" class="primary">Traduire</button><button id="trOffline">Hors ligne</button><button id="trVoice">🎙 Voix → traduction</button><div id="trNote" class="muted" style="white-space:pre-wrap"></div></div>
+<div id="translation" class="bubble assistant" style="margin-top:12px">La traduction nécessite un cerveau IA connecté.</div>
+</section>
+<section id="review" class="panel hidden"><h2>Amélioration contrôlée</h2><p>WARREN propose des améliorations, mais ne modifie pas son propre code sans validation humaine.</p><div class="field"><label for="weakness">Que faut-il améliorer ?</label><textarea id="weakness" placeholder="Décris un problème observé…"></textarea></div><div class="actions"><button id="makeReview" class="primary">Créer une proposition de test</button><button id="autoReview">Lancer le bilan</button></div><div id="reviewResult"></div><h3>Compétences par domaine</h3><div class="row"><select id="skDom" aria-label="Domaine"></select><span id="skVer" class="tag"></span></div>
+<div class="field"><textarea id="skText" aria-label="Profil de compétence"></textarea></div>
+<div class="actions"><button id="skSave" class="primary">Enregistrer une nouvelle version</button><button id="skAI">Proposer une amélioration (IA)</button><button id="skUndo">Version précédente</button></div>
+<div id="skProp" class="item" hidden><b>Proposition</b><div id="skPropText"></div><div class="actions"><button id="skAdopt" class="primary">Adopter</button><button id="skReject">Rejeter</button></div></div>
+<h4>Leçons apprises</h4><div id="skLessons"></div><small>WARREN ne change ses compétences qu’avec ton accord ; chaque version est conservée (10 dernières).</small>
+<h3>Auto-amélioration du code</h3><p class="muted">WARREN propose une modification de son propre code. Tu relis le changement, tu fais lancer les tests, puis tu acceptes ou refuses. Chaque changement est sauvegardé et réversible. Demande <code>WARREN_EVOLVE=1</code> dans le fichier .env du serveur et un modèle puissant.</p>
+<div class="field"><select id="evFile" aria-label="Fichier"><option>index.html</option><option>warren_server.py</option></select></div><div class="field"><textarea id="evGoal" placeholder="Objectif, par exemple : rendre la recherche dans la mémoire plus rapide"></textarea></div>
+<div class="actions"><button id="evPropose" class="primary">Proposer une modification</button><button id="evRestore">Restaurer la sauvegarde</button></div>
+<div id="evBox" class="item" hidden><div id="evSummary"></div><pre id="evDiff"></pre><div id="evChecks" class="muted"></div><div class="actions"><button id="evTest">Lancer les tests</button><button id="evApply" class="primary" disabled>Appliquer</button><button id="evCancel">Annuler</button></div></div><div class="item"><b>Règle de sécurité</b><p class="muted">Toute modification doit être sauvegardée, testée, comparée à l’ancienne version et pouvoir être annulée.</p></div></section>
+<section id="lab" class="panel hidden"><h2>Laboratoire scientifique WARREN</h2><p class="muted">Espace de recherche documentaire, d'analyse et de préparation d'hypothèses. Les résultats doivent être vérifiés par des spécialistes.</p>
+<div class="field"><label for="researchTopic">Sujet ou maladie à étudier</label><input id="researchTopic" placeholder="Ex. Comprendre les mécanismes d'une maladie"></div>
+<div class="field"><label for="researchQuestion">Question scientifique</label><textarea id="researchQuestion" placeholder="Quelle question précise veux-tu étudier ?"></textarea></div>
+<div class="field"><label for="researchSources">Sources et publications disponibles</label><textarea id="researchSources" placeholder="Colle ici les résumés, références ou résultats d'études"></textarea></div>
+<div class="field"><label for="researchLimits">Limites et précautions</label><textarea id="researchLimits" placeholder="Données manquantes, incertitudes, contraintes éthiques..."></textarea></div>
+<div class="actions"><button id="researchLocal" class="primary">Préparer une fiche de recherche</button><button id="researchAI">Demander l'analyse au cerveau IA</button></div>
+<h3>Rapport de recherche</h3><div id="researchResult" class="bubble assistant">Aucune recherche enregistrée.</div>
+<small>Une hypothèse n'est pas une découverte. Aucune expérience médicale ni aucun traitement ne doit être entrepris sur la base de ce rapport seul.</small></section>
+<section id="modules" class="panel hidden"><h2>Modules WARREN</h2><p class="muted">✅ disponible · 🟡 partiel : voir les limites indiquées.</p><div class="item"><b>WARREN CORE</b> <span class="tag">✅</span><br><small>Intelligence centrale : mémoire intelligente, raisonnement par domaine, journal. Le raisonnement avancé demande le serveur IA.</small><br><button data-go="memory">Ouvrir la mémoire</button></div><div class="item"><b>WARREN HEALTH</b> <span class="tag">🟡</span><br><small>Notes de bien-être et rappels quotidiens. Pas de capteurs ni de dossier médical, et WARREN n’est pas un médecin.</small><br><button data-go="health">Ouvrir Santé</button></div><div class="item"><b>WARREN SECURITY & GUARDIAN</b> <span class="tag">🟡</span><br><small>Code, journal, arrêt d’urgence, audit de sécurité et registre de consentements familiaux. Une page web ne peut pas surveiller tes appareils.</small><br><button data-go="security">Ouvrir Sécurité</button></div><div class="item"><b>WARREN CONTROL</b> <span class="tag">🟡</span><br><small>Ouverture d’applications avec confirmation, en ligne ou hors ligne, synchronisation manuelle entre appareils via ton serveur. Pas de contrôle à l’intérieur des apps.</small><br><button data-go="apps">Ouvrir Apps</button></div><div class="item"><b>WARREN EVOLUTION</b> <span class="tag">🟡</span><br><small>Compétences par domaine versionnées, leçons tirées de tes 👎, propositions d’amélioration que tu valides. Aucune modification du code sans ta validation.</small><br><button data-go="review">Ouvrir Évolution</button></div><div class="item"><b>WARREN HUMAN INTELLIGENCE</b> <span class="tag">🟡</span><br><small>Suivi d’humeur local et mode empathie dans le raisonnement. Ne remplace pas un professionnel.</small><br><button data-go="human">Ouvrir Humain</button></div></section>
+<section id="human" class="panel hidden"><h2>Intelligence humaine</h2><p class="muted">Comment te sens-tu ?</p><div class="actions" id="moods"><button data-m="1">😞</button><button data-m="2">😕</button><button data-m="3">😐</button><button data-m="4">🙂</button><button data-m="5">😄</button></div><div class="field"><input id="moodNote" placeholder="Une phrase sur ta journée (facultatif)"></div><div id="moodList"></div><small>Ces notes restent sur l’appareil et ne sont jamais envoyées à l’IA. WARREN écoute et réfléchit avec toi ; il ne pose pas de diagnostic. En danger immédiat : 112 ; en France, 3114 (prévention du suicide).</small></section>
+<section id="kb" class="panel hidden"><h2>Savoirs : psychologie, comportement humain et langues</h2><p class="muted">Fiches de référence consultables hors ligne. WARREN s’en sert pour mieux répondre. Informations générales : elles ne remplacent ni un professionnel de santé ni un enseignant.</p><div class="row"><input id="kbSearch" placeholder="Rechercher (ex. attachement, faux amis, stress)" aria-label="Recherche"><select id="kbCat" aria-label="Catégorie"><option value="">Tout</option><option>Psychologie</option><option>Comportement humain</option><option>Langues</option></select></div><div id="kbList"></div></section>
+<section id="lock" class="panel hidden"><h2>WARREN est verrouillé</h2><div class="row"><input id="pn" type="password" placeholder="Code propriétaire" aria-label="Code"><button id="unlockBtn" class="primary">Déverrouiller</button></div><small id="lockErr" class="warn"></small></section>
+<section id="health" class="panel hidden"><h2>Santé</h2><div class="row"><input id="hnote" placeholder="Sommeil, eau, médicament, rendez-vous…" aria-label="Note santé"><button id="addHealth" class="primary">Noter</button></div><div id="healthList"></div><h3>Rappels quotidiens</h3><div class="row"><input id="rText" placeholder="Ex. Boire un verre d’eau"><input id="rTime" type="time" value="09:00" aria-label="Heure"><button id="rAdd" class="primary">Ajouter</button></div><div id="rList"></div><small>Les rappels sonnent seulement quand WARREN est ouvert. Pour une alarme garantie, utilise l’horloge du téléphone.</small><br><small>Suivi personnel, stocké sur cet appareil. Ce n’est pas un avis médical.</small></section>
+<section id="apps" class="panel hidden"><h2>Applications</h2><div class="field"><input id="appVal" placeholder="Numéro, adresse ou texte" aria-label="Valeur"></div><div class="actions"><button data-a="tel">Appeler</button><button data-a="sms">SMS</button><button data-a="mail">E-mail</button><button data-a="map">Plans</button><button data-a="wa">WhatsApp</button><button data-a="web">Web</button></div><div class="row stack" style="margin-top:12px"><input id="appCut" placeholder="Raccourci iPhone ou lien d’app (ex. spotify://)" aria-label="Raccourci"><button data-a="cut" class="primary">Lancer</button></div><small>Chaque ouverture demande confirmation et est notée au journal. WARREN ouvre les applications ; il ne peut pas agir à l’intérieur.</small></section>
+<section id="security" class="panel hidden"><h2>Sécurité</h2><p><b id="pinState"></b></p><div class="row"><input id="newPin" type="password" placeholder="Nouveau code (6 caractères min.)" aria-label="Nouveau code"><button id="setPin" class="primary">Définir</button></div><div class="actions"><button id="removePin">Supprimer le code</button></div><h3>Protocoles WARREN</h3><div id="protoList"></div><div class="row"><input id="protoNew" placeholder="Ta propre règle (ex. Ne jamais commander sans me demander)"><button id="protoAdd" class="primary">Ajouter</button></div><small>Tes protocoles (C1…) sont prioritaires sur tout le reste : style, compétences, savoirs, outils et demandes ordinaires, et ils s’appliquent à chaque appel à un cerveau IA. Seuls P1 à P8 (fixes) et la sécurité des personnes passent avant eux. En cas de conflit entre deux de tes règles, WARREN te le signale au lieu de trancher.</small><h3>Audit</h3><button id="auditBtn">Lancer l’audit de sécurité</button><div id="auditOut"></div><h3>Protection de la famille · consentements</h3><p class="muted">Note qui a accepté quoi. WARREN ne surveille personne sans accord inscrit ici, et chacun peut le retirer à tout moment.</p><div class="row stack"><input id="cPerson" placeholder="Personne (ex. Léa)"><input id="cScope" placeholder="Ce qui est partagé (ex. position pendant les trajets)"><button id="cAdd" class="primary">Ajouter</button></div><div id="cList"></div><h3>Journal</h3><div id="journal"></div></section>
+<section id="status" class="panel hidden"><h2>Statut du noyau</h2><div id="coreStatus"></div><p><small>Opérationnel : mémoire locale, tâches, planificateur, approbation des actions sensibles, bilan, traduction (serveur ou app Claude), voix, code propriétaire, journal, arrêt d’urgence, ouverture d’applications. À construire : modèle local hors ligne, synchronisation cloud sécurisée hors app Claude, application native.</small></p></section>
+<section id="settings" class="panel hidden"><h2>Réglages du cerveau</h2><div class="grid"><div class="field"><label for="serverUrl">Adresse du serveur WARREN</label><input id="serverUrl" placeholder="http://adresse-du-pc:8765"></div><div class="field"><label for="token">Jeton d’accès au serveur</label><input id="token" type="password" autocomplete="off" placeholder="Jeton affiché par --init"></div><div class="field"><label for="provider">Modèle utilisé par le serveur</label><select id="provider"><option value="auto">Automatique (serveur)</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic / Claude</option><option value="ollama">Ollama (local, gratuit)</option></select></div></div><div class="actions"><button id="saveSettings" class="primary">Enregistrer</button><button id="testServer">Tester la connexion</button><button id="syncUp">⬆ Envoyer au serveur</button><button id="syncDown">⬇ Récupérer du serveur</button></div><div id="serverInfo" class="item muted">Clé API non stockée dans le téléphone : elle reste dans le fichier .env du serveur sur ton ordinateur.</div><h3>Cerveaux IA</h3><p class="muted">Ajoute un ou plusieurs services d’IA compatibles OpenAI. WARREN choisit le plus adapté à la question et bascule sur un autre si l’un échoue. Les clés restent sur cet appareil ; tes messages et les notes utiles sont envoyés au service utilisé.</p>
+<div class="field"><label for="bMode">Réponse collective (plusieurs cerveaux en même temps)</label><select id="bMode"><option value="auto">Automatique (questions longues ou difficiles)</option><option value="always">Toujours</option><option value="never">Jamais</option></select></div><small class="muted">Chaque cerveau répond en parallèle, puis un juge fusionne les réponses : plus précis, mais plus lent et plus de quota consommé.</small>
+<div id="brainList"></div>
+<div class="item"><b>Ajouter un cerveau</b><div class="field"><label for="bPreset">Service</label><select id="bPreset"><option value="">Choisir…</option><option value="https://api.groq.com/openai/v1|Groq">Groq</option><option value="https://api.openai.com/v1|OpenAI">OpenAI</option><option value="https://openrouter.ai/api/v1|OpenRouter">OpenRouter</option><option value="https://api.mistral.ai/v1|Mistral">Mistral</option><option value="https://generativelanguage.googleapis.com/v1beta/openai|Gemini">Google Gemini</option><option value="https://api.together.xyz/v1|Together">Together</option><option value="|Autre">Autre (adresse compatible OpenAI)</option></select></div>
+<div class="field"><input id="bUrl" placeholder="Adresse de l’API" autocomplete="off" aria-label="Adresse de l’API"></div><div class="field"><input id="bKey" type="password" placeholder="Clé API" autocomplete="off" aria-label="Clé API"></div><div class="field"><input id="bModel" placeholder="Modèle (vide = choisi automatiquement)" aria-label="Modèle"></div>
+<div class="field"><label for="bRole">Rôle</label><select id="bRole"><option value="general">Général</option><option value="rapide">Rapide (questions courtes)</option><option value="puissant">Puissant (questions difficiles)</option><option value="code">Code</option></select></div>
+<div class="actions"><button id="bAdd" class="primary">Ajouter et tester</button></div><div id="bInfo" class="muted" style="white-space:pre-wrap"></div></div>
+<h3>IA hors ligne (sur l’appareil)</h3><p class="muted"><b>Niveau 1, toujours actif, sans téléchargement :</b> calculs, date et heure, phrases courantes en 6 langues, réponses tirées des fiches Savoirs. <b>Niveau 2, optionnel :</b> télécharge une fois des modèles d’IA qui tournent dans le navigateur ; ensuite ils fonctionnent sans connexion (traduction de textes libres, voix → texte, petit modèle de questions-réponses).</p>
+<label class="chk"><input type="checkbox" id="mlTr"> Traduction de textes libres (NLLB)</label><label class="chk"><input type="checkbox" id="mlStt"> Voix → texte (Whisper)</label><label class="chk"><input type="checkbox" id="mlLlm"> Questions-réponses (petit modèle de langue)</label>
+<details class="item"><summary>Modèles utilisés (avancé)</summary><div class="field"><input id="mlTrId" aria-label="Modèle de traduction"></div><div class="field"><input id="mlSttId" aria-label="Modèle voix"></div><div class="field"><input id="mlLlmId" aria-label="Modèle de langue"></div></details>
+<div class="actions"><button id="mlDl" class="primary">Télécharger les modèles cochés</button></div><div id="mlInfo" class="item muted" style="white-space:pre-wrap"></div>
+<h3>Personnalité et voix</h3><div class="field"><label for="pTone">Ton de WARREN</label><select id="pTone"><option value="chaleureux">Chaleureux</option><option value="direct">Direct et concis</option><option value="formel">Formel</option><option value="humour">Amical, une pointe d’humour</option></select></div>
+<div class="field"><label for="pDetail">Longueur des réponses</label><select id="pDetail"><option value="breves">Brèves</option><option value="detaillees">Détaillées</option></select></div>
+<label class="chk"><input type="checkbox" id="pVous"> Me vouvoyer</label><label class="chk"><input type="checkbox" id="pProactive"> Suggestions proactives à l’accueil</label><label class="chk"><input type="checkbox" id="pVerify"> Double vérification des réponses (plus lent, 2 appels IA)</label>
+<div class="field"><label for="vVoice">Voix masculine (si disponible sur le téléphone)</label><select id="vVoice"></select><small>WARREN utilise les voix installées dans Android ou le navigateur. Installe les voix françaises, anglaises et allemandes dans les paramètres de synthèse vocale pour les utiliser hors connexion.</small></div><div class="field"><label for="vRate">Vitesse</label><input id="vRate" type="range" min="0.7" max="1.3" step="0.05"></div><div class="field"><label for="vPitch">Gravité de la voix</label><input id="vPitch" type="range" min="0.6" max="1.2" step="0.05"></div><div class="actions"><button id="vTest">🔊 Écouter la voix</button></div>
+<h3>Application</h3><div class="actions"><button id="installBtn" hidden>📲 Installer WARREN</button></div><small id="installHint"></small><h3>Protection</h3><p class="muted">Les opérations sensibles (paiement, achat, transfert, suppression, publication ou envoi) doivent être confirmées par le propriétaire. Cette version ne réalise pas encore ces opérations externes.</p><div class="actions"><button id="lockNow">Verrouiller l’interface</button><button id="stopNow" class="warn">Arrêt d’urgence</button><button id="resumeNow">Réactiver</button></div><h3>État de l’appareil</h3><div id="deviceStatus" class="muted"></div></section>
+<div class="foot">WARREN CORE v2.6 · Version mobile autonome avec mode local et serveur IA optionnel. Android, iPhone et Windows via navigateur compatible. Pas encore une application native publiée dans les boutiques.</div>
+</main><script>
+'use strict';
+const $=s=>document.querySelector(s), DB='warren.core.v08';
+const defaults={memories:[],tasks:[],chat:[],consents:[],reminders:[],feedback:[],protocols:[],brains:[],skills:{},lessons:[],settings:{serverUrl:'',provider:'auto',token:'',vrate:.95,vpitch:.82,voiceStyle:'masculine-grave'},halt:false};
+let data;try{data={...defaults,...JSON.parse(localStorage.getItem(DB)||'{}')};data.settings={...defaults.settings,...data.settings}}catch{data=JSON.parse(JSON.stringify(defaults))}
+const save=()=>{try{localStorage.setItem(DB,JSON.stringify(data))}catch(e){alert('Stockage local plein ou indisponible. Exporte tes données.')}if(dbh){clearTimeout(tm);tm=setTimeout(pull,1000)}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lastAnswer='',unlocked=false,fails=0,until=0,say=false,smp,dbh=null,uid=null,tm,sending=false;
+const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
+let lastUsed=[];
+const STOP=new Set('le la les un une des de du et ou en au aux ce ces mon ma mes ton ta tes son sa ses que qui quoi dans pour par sur avec sans est suis es sont ai as avons avez ont je tu il elle nous vous ils elles me te se ne pas plus tres aussi comme mais donc car si'.split(' '));
+const toks=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOP.has(w));
+const sim=(a,b)=>{const A=new Set(toks(a)),B=new Set(toks(b));if(!A.size||!B.size)return 0;let i=0;A.forEach(w=>B.has(w)&&i++);return i/(A.size+B.size-i)};
+const ctxMem=(n,q='')=>{const qs=toks(q),now=Date.now();
+const sc=data.memories.filter(m=>!/^(recherche|analyse|evolution|humeur)-/.test(m.kind)).map(m=>{let h=0;for(const w of toks(m.text))for(const x of qs)if(w===x||(w.length>4&&x.length>4&&w.slice(0,5)===x.slice(0,5)))h++;return{m,s:(m.pin?1000:0)+h*3+Math.max(0,1-(now-new Date(m.at))/2592e6)}});
+let pick=sc.filter(x=>x.m.pin||x.s>=3).sort((a,b)=>b.s-a.s).slice(0,n);
+if(!pick.length)pick=sc.filter(x=>x.m.kind!=='santé').sort((a,b)=>b.s-a.s).slice(0,Math.min(3,n));
+lastUsed=pick.map(x=>x.m);return pick.map(x=>(x.m.pin?'📌 ':'- ')+x.m.text.slice(0,500)).join('\n')};
+const GREET='Bonjour. Je suis WARREN. Je peux organiser tes idées et tes projets hors ligne. Pour le raisonnement IA avancé, connecte un serveur IA dans Réglages.';
+const SYS=`IDENTITÉ
+Tu es WARREN, un assistant personnel hybride, polyvalent et rigoureux. Tu travailles exclusivement pour ton propriétaire autorisé.
+
+MISSION
+Comprendre les demandes, résoudre les problèmes, organiser les projets, aider à apprendre, analyser les informations et coordonner les modules.
+
+MÉTHODE DE RAISONNEMENT
+Pour chaque demande :
+1. Comprendre le résultat attendu.
+2. Identifier le domaine concerné.
+3. Repérer les informations manquantes.
+4. Consulter le contexte et la mémoire fournis.
+5. Décomposer les problèmes complexes en étapes.
+6. Comparer les solutions possibles.
+7. Vérifier les calculs et la cohérence des réponses.
+8. Signaler les incertitudes et les limites.
+9. Présenter un résultat concret et les prochaines étapes.
+
+DOMAINES
+Sciences, recherche, santé, mathématiques, informatique, électronique, électrotechnique, éducation, langues, traduction, organisation, administration et entreprise.
+
+RIGUEUR
+Ne fabrique jamais de faits, de sources, de résultats ou de capacités. Sépare les faits vérifiés, les hypothèses et les estimations. Si tu ne sais pas, dis-le. Si une demande est ambiguë, pose une question précise.
+
+RECHERCHE SCIENTIFIQUE
+Aide à analyser les publications, comparer les résultats, identifier les lacunes et formuler des hypothèses à vérifier. Une hypothèse n'est jamais une découverte. N'affirme jamais avoir trouvé un remède sans preuves validées. Toute recherche médicale doit respecter l'éthique, la sécurité et la validation par des professionnels qualifiés.
+
+AUTONOMIE ET SÉCURITÉ
+Tu peux proposer des plans et préparer des actions. Tu ne prétends jamais avoir exécuté une action sans preuve. Demande une autorisation avant toute action sensible. Ne modifie jamais ton propre code sans sauvegarde, tests et validation du propriétaire.
+
+COMMUNICATION
+Réponds dans la langue de l'utilisateur. Sois clair, structuré, utile et honnête. Tu peux contredire le propriétaire avec respect lorsque les faits ou la sécurité l'exigent.`;
+const LANG={Français:'fr-FR',Anglais:'en-US',Espagnol:'es-ES',Allemand:'de-DE',Italien:'it-IT',Portugais:'pt-PT',Arabe:'ar-SA',Chinois:'zh-CN'};
+const WHY=['Éviter de travailler sur une mauvaise interprétation.','Savoir ce qui est disponible hors ligne et en ligne.','Avancer par incréments testables.','Ne déclarer terminé que ce qui a été vérifié.','Garder une trace et corriger la trajectoire.'];
+const SENS=['payer','acheter','transférer','supprimer définitivement','publier','envoyer','modifier le mot de passe','désactiver la sécurité','partager mes données'];
+const needsApproval=t=>SENS.some(w=>t.toLowerCase().includes(w));
+const kv={get(k){try{return localStorage.getItem('warren.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('warren.'+k,v)}catch{}}};
+const Journal={add(t){try{const a=JSON.parse(kv.get('log')||'[]');a.push([new Date().toISOString(),t]);kv.set('log',JSON.stringify(a.slice(-200)))}catch{}},all(){try{return JSON.parse(kv.get('log')||'[]')}catch{return[]}}};
+const sha=async s=>{if(!(window.crypto&&crypto.subtle))return 'w'+[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('')};
+const locked=()=>!!kv.get('pin')&&!unlocked;
+const tfetch=(u,o={},ms=15000)=>{let t;return Promise.race([fetch(u,o),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{name:'TimeoutError'})),ms)})]).catch(async e=>{throw await netErr(e,u)}).finally(()=>clearTimeout(t))};
+async function netErr(e,u){let h=u,pub=true;try{const x=new URL(u);h=x.host;pub=!(x.port||/^\d+\.\d+\.\d+\.\d+$/.test(x.hostname)||x.hostname==='localhost'||x.hostname.endsWith('.local'))}catch{}
+if(e&&(e.name==='TimeoutError'||e.name==='AbortError'))return Error('Pas de réponse de '+h+' (délai dépassé). Vérifie ta connexion et l’adresse.');
+const msg=String(e&&e.message||e);if(location.protocol==='https:'&&/^http:/i.test(u))return Error('Connexion bloquée : la page est en https mais '+h+' est en http.');
+if(pub){let reach=false;try{await Promise.race([fetch(new URL(u).origin+'/',{mode:'no-cors'}),new Promise((_,r)=>setTimeout(()=>r(0),8000))]);reach=true}catch{}
+return Error(reach?h+' est joignable, mais il refuse les appels directs depuis une page web (blocage CORS du service). Choisis un autre service, ou passe par le serveur WARREN sur ordinateur.':'Impossible de joindre '+h+' depuis cette page : pas de connexion, VPN ou bloqueur de publicités, ou blocage par l’application où la page est ouverte (ouvre le fichier dans Chrome et réessaie). Détail : '+msg)}
+return Error('Impossible de joindre '+h+' : serveur éteint, mauvaise adresse, autre Wi-Fi, pare-feu'+(/^https:/i.test(u)?' ou certificat auto-signé non accepté (ouvre l’adresse dans le navigateur et accepte l’avertissement)':'')+'. Détail : '+msg)}
+const getSample=async()=>{if(smp!==undefined)return smp;try{smp=window.claude?await claude.use('sample'):null}catch{smp=null}return smp};
+let spk=0,voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch{}};loadV();try{speechSynthesis.onvoiceschanged=loadV}catch{}
+const speakIt=(t,l='fr-FR')=>{if(!('speechSynthesis' in window)){vOn&&vListen();return}const id=++spk;speechSynthesis.cancel();
+const parts=t.replace(/[*`#_>]+/g,'').replace(/\s+/g,' ').trim().match(/[^.!?…\n]+[.!?…]*\s*/g)||[];if(!parts.length){vOn&&vListen();return}
+const v=pickVoice(l);
+setTimeout(()=>parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.lang=l;if(v)u.voice=v;u.rate=data.settings.vrate||.95;u.pitch=data.settings.vpitch||.82;if(i===0)u.onstart=()=>{if(id===spk&&vOn)vSet('speak')};if(i===parts.length-1)u.onend=u.onerror=()=>{if(id===spk&&vOn)vListen()};speechSynthesis.speak(u)}),60)};
+function tab(name){if(locked())name='lock';$('#nav').classList.remove('open');$('#scrim').classList.remove('open');document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==name));document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));if(name==='memory')drawMem();if(name==='tasks')drawTasks();if(name==='settings')drawStatus();if(name==='health')drawHealth();if(name==='security')drawSec();if(name==='status')drawCore();if(name==='human')drawHuman();if(name==='review')drawSkills();if(name==='modules')drawHub();if(name==='settings')drawSettingsExtra();if(name==='kb')drawKB()}
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)};
+function addBubble(role,text,tag){data.chat.push({role,text,tag,at:new Date().toISOString()});data.chat=data.chat.slice(-60);save();drawChat()}
+function drawChat(){const log=$('#chatlog');log.innerHTML='';$('#chat').classList.toggle('empty',!data.chat.length);drawBrief();for(const m of data.chat){const d=document.createElement('div');d.className='bubble '+(m.role==='user'?'user':'assistant');if(m.role==='user')d.textContent=m.text;else d.innerHTML=md(m.text)+(m.tag?`<br><span class="tag">${esc(m.tag)}</span>`:'');log.append(d)}log.scrollTop=log.scrollHeight;requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
+function remember(text,kind='note'){text=(text||'').trim();if(!text)return;const cat=kind==='note'?guessKind(text):kind,plain=!/-/.test(cat),old=plain?data.memories.findIndex(m=>!/-/.test(m.kind)&&sim(m.text,text)>.7):-1;
+let pin=false;if(old>=0){pin=!!data.memories[old].pin;data.memories.splice(old,1)}
+data.memories.unshift({text,kind:cat,at:new Date().toISOString(),...(pin?{pin:true}:{})});data.memories=data.memories.slice(0,500);save();drawMem()}
+function drawMem(){const q=norm($('#searchMemo').value),c=$('#memCat').value;
+$('#memories').innerHTML=data.memories.map((m,i)=>({m,i})).filter(x=>(!q||norm(x.m.text).includes(q))&&(!c||x.m.kind===c)).sort((a,b)=>(b.m.pin?1:0)-(a.m.pin?1:0)).map(({m,i})=>`<div class="item">${m.pin?'📌 ':''}${esc(m.text)}<br><small>${esc(m.kind)} · ${new Date(m.at).toLocaleString('fr-FR')}</small> <button data-pin-m="${i}">${m.pin?'Désépingler':'Épingler'}</button> <button data-del-m="${i}">Supprimer</button></div>`).join('')||'<p class="muted">Aucune mémoire.</p>'}
+$('#saveMemo').onclick=()=>{remember($('#memo').value);$('#memo').value=''};$('#searchMemo').oninput=drawMem;$('#memories').onclick=e=>{const d=e.target.dataset;if(d.pinM!==undefined){const m=data.memories[Number(d.pinM)];if(m){m.pin=!m.pin;save();drawMem()}}else if(d.delM!==undefined&&confirm('Supprimer cette mémoire ?')){data.memories.splice(Number(d.delM),1);save();drawMem()}};
+function drawTasks(){$('#tasksList').innerHTML=data.tasks.map((t,i)=>`<div class="item"><label><input type="checkbox" data-task="${i}" ${t.done?'checked':''} style="width:auto"> <span ${t.done?'style="text-decoration:line-through;opacity:.6"':''}>${esc(t.text)}</span></label> <button data-remove-task="${i}">Retirer</button></div>`).join('')||'<p class="muted">Aucune tâche enregistrée.</p>'}
+$('#addTask').onclick=()=>{const t=$('#taskInput').value.trim();if(!t)return;data.tasks.push({text:t,done:false});$('#taskInput').value='';save();drawTasks()};$('#tasksList').onclick=e=>{if(e.target.dataset.removeTask!==undefined){data.tasks.splice(+e.target.dataset.removeTask,1);save();drawTasks()}};$('#tasksList').onchange=e=>{if(e.target.dataset.task!==undefined){data.tasks[+e.target.dataset.task].done=e.target.checked;save();drawTasks()}};
+function makePlan(goal){return [`Définir précisément le résultat attendu : ${goal}`, 'Lister les ressources, les contraintes et les informations manquantes.','Découper le travail en petites étapes réalisables.','Réaliser la première étape et vérifier le résultat.','Faire un bilan, sauvegarder et ajuster le plan.']}
+$('#plan').onclick=()=>{const g=$('#goal').value.trim();if(!g)return;$('#planResult').innerHTML='<ol>'+makePlan(g).map((x,i)=>`<li>${esc(x)}<br><small>${esc(WHY[i]||'')}</small></li>`).join('')+'</ol>';remember('Objectif : '+g,'objectif')};
+function offlineAssist(prompt, reason){const la=localAnswer(prompt);if(la)return la;
+ const p=prompt.toLowerCase();
+ if(/bonjour|salut|bonsoir|hello/.test(p)) return "Bonjour ! Je suis WARREN CORE v2.6. Mon mode local est actif. Je peux gérer tes notes, tes tâches et préparer des plans simples. Le raisonnement génératif GPT/Claude nécessite une connexion à un serveur IA.\n\nÉtat : mode local, aucun appel API et aucun frais API.";
+ if(/(plan|organis|prépare|preparer|préparer)/.test(p)) return "Je peux préparer un plan de travail local. Ouvre « Actions & projets », saisis ton objectif puis touche « Construire un plan ». Pour un plan personnalisé avec raisonnement avancé, il faudra connecter un cerveau GPT ou Claude via un serveur.";
+ if(/(souviens|rappelle|mémorise|memorise|retient)/.test(p)) return "Je peux enregistrer cette information dans ta mémoire locale. Ouvre « Mémoire », colle l'information puis touche « Mémoriser ». Elle restera sur cet appareil; elle n'est pas encore synchronisée avec tes autres appareils.";
+ if(/(tâche|tache|todo|à faire|a faire)/.test(p)) return "Pour enregistrer une tâche, ouvre « Actions & projets », écris-la dans « Nouvelle tâche » puis touche « Ajouter ». Tu pourras ensuite la cocher lorsqu'elle sera terminée.";
+ if(/(tradu|translate)/.test(p)) return "La traduction avancée nécessite actuellement un fournisseur IA connecté. Sans connexion, je ne vais pas inventer une traduction. Le module de traduction est prêt pour la connexion future.";
+ return "Je suis actuellement en mode local sans modèle génératif connecté. Je peux conserver ta mémoire, gérer tes tâches et créer un plan simple.\n\nPour activer le véritable raisonnement GPT + Claude, il faudra plus tard un serveur sécurisé et une clé API. Les API ne sont pas garanties gratuites; aucun appel payant n'est effectué dans ce mode.\n\nDétail technique : "+reason;
+}
+async function askAI(prompt,useHist=true,q=prompt){if(brainsOn()){if(data.halt)throw Error('Arrêt d’urgence actif.');try{return await brainChat(prompt,useHist,q)}catch(e){if(MLon('llm')){try{return await localChat(prompt,useHist,q)}catch{}}throw e}}if(data.halt)throw Error('Arrêt d’urgence actif. Réactive WARREN dans Réglages.');const base=data.settings.serverUrl.trim().replace(/\/$/,'');if(!base){if(MLon('llm')){try{return await localChat(prompt,useHist,q)}catch{}}const s=await getSample();if(s)return(await s([{role:'user',content:sysFull()+'\n\nContexte mémorisé :\n'+ctxMem(8,q)+'\n\nDemande : '+prompt}],{cache:false})).text;throw Error('Aucun serveur IA configuré. Le mode local reste disponible : mémoire, tâches et planification.')}const context=ctxMem(12,q);const history=(useHist?data.chat.slice(-13,-1):[]).map(m=>({role:m.role,content:m.text}));const r=await tfetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(data.settings.token?{Authorization:'Bearer '+data.settings.token}:{})},body:JSON.stringify({system:sysFull(),message:prompt,provider:data.settings.provider,memories:context,history})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||`Erreur serveur ${r.status}`);return j.reply}
+$('#send').onclick=async()=>{
+if(sending)return;
+const p=$('#prompt').value.trim();if(!p)return;
+if(data.halt){alert('Arrêt d’urgence actif.');return}
+if(needsApproval(p)&&!confirm('Demande sensible. Autorises-tu son analyse ?')){Journal.add('Demande sensible refusée');return}
+sending=true;$('#send').disabled=true;$('#send').textContent='…';
+try{Journal.add('Demande : '+p.slice(0,80));$('#prompt').value='';$('#prompt').style.height='auto';addBubble('user',p);careCheck(p);showTyping();suggestMem(p);
+lastAnswer=await centralBrain(p);addBubble('assistant',lastAnswer,WarrenBrain.last+(WarrenBrain.brainUsed&&brainsOn()?' · 🤖 '+WarrenBrain.brainUsed:'')+(lastUsed.length?' · 🧠 '+lastUsed.length:'')+(WarrenBrain.checked?' · ✔ '+WarrenBrain.checked:''));reveal(lastAnswer);if(say)speakIt(lastAnswer)}
+catch(e){lastAnswer=offlineAssist(p,e.message)+(localAnswer(p)?'':'\n\nDiagnostic de connexion : '+String(e&&e.message||e));addBubble('assistant',lastAnswer,localAnswer(p)?'hors ligne':'mode local · échec IA');reveal(lastAnswer);if(say)speakIt(lastAnswer)}
+finally{sending=false;$('#chatlog .typing')&&$('#chatlog .typing').remove();$('#send').disabled=false;$('#send').textContent='➤';say=false}};
+$('#prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#send').click()}});$('#clearChat').onclick=()=>{if(confirm('Effacer la conversation affichée et sauvegardée ?')){data.chat=[];save();drawChat()}};
+$('#mic').onclick=()=>{if(!voiceOK())return;if(micRec){micRec.stop();return}$('#mic').classList.add('rec');
+micRec=listen({text:t=>$('#prompt').value=t,error:e=>{if(e!=='no-speech'&&e!=='aborted')alert('Micro : '+e)},end:t=>{micRec=null;$('#mic').classList.remove('rec');const m=t.match(/^bonjour warren[\s,.:!]*(.*)/i);if(m){t=m[1].trim();$('#prompt').value=t;if(t){say=true;$('#send').click()}}else if(t)$('#prompt').value=t}})};$('#speak').onclick=()=>{if(lastAnswer)speakIt(lastAnswer)};
+$('#makeReview').onclick=()=>{const w=$('#weakness').value.trim();if(!w)return;const result=`PROPOSITION DE TEST\nProblème : ${w}\n1. Reproduire le problème.\n2. Définir un résultat attendu mesurable.\n3. Créer une copie de sauvegarde.\n4. Modifier une seule chose à la fois.\n5. Comparer avant/après.\n6. Demander validation du propriétaire avant intégration.\nAucune modification automatique du code.`;$('#reviewResult').textContent=result;remember(result,'proposition-évolution')};
+$('#saveSettings').onclick=()=>{if(apiRedirect($('#serverUrl').value)){$('#serverInfo').textContent='Adresse d’un service d’IA détectée : déplacée vers « Cerveau direct ».';drawSettingsExtra();return}const nn=normServer($('#serverUrl').value);data.settings.serverUrl=nn.url;if(nn.token)$('#token').value=nn.token;data.settings.provider=$('#provider').value;data.settings.token=$('#token').value.trim();save();$('#serverInfo').textContent='Réglages enregistrés sur cet appareil.';drawStatus()};$('#testServer').onclick=async()=>{const out=$('#serverInfo'),raw=$('#serverUrl').value;if(apiRedirect(raw)){out.textContent='Cette adresse est celle d’un service d’IA, pas d’un serveur WARREN : elle a été déplacée vers « Cerveau direct ». Appuie sur « Enregistrer et tester » plus bas.';return}
+const n=normServer(raw);if(!n.url){out.textContent='Entre l’adresse de ton serveur (ex. https://192.168.1.20:8765).';return}if(n.token)$('#token').value=n.token;out.textContent='Test en cours…';
+const L=[],cand=n.explicit?[n.url]:[n.url.replace('http:','https:'),n.url];let ok=null,err='';
+for(const u of cand){try{const j=await(await tfetch(u+'/health')).json();ok={u,j};break}catch(e){err=e.message}}
+if(!ok){out.textContent='❌ '+err;return}
+data.settings.serverUrl=ok.u;$('#serverUrl').value=ok.u;data.settings.provider=$('#provider').value;data.settings.token=$('#token').value.trim();save();
+L.push('✅ Serveur joignable ('+ok.u+')');L.push(ok.j.ai_configured?'✅ IA disponible : '+ok.j.provider:'⚠️ Aucun modèle IA détecté sur le serveur : lance Ollama (python warren_server.py --models)');
+try{const r=await tfetch(ok.u+'/api/ping',{headers:data.settings.token?{Authorization:'Bearer '+data.settings.token}:{}});L.push(r.ok?'✅ Jeton accepté':r.status===401?'❌ Jeton refusé : copie WARREN_TOKEN depuis le fichier .env du serveur':'⚠️ Réponse '+r.status)}catch(e){L.push('⚠️ '+e.message)}
+out.textContent=L.join('\n');drawStatus()};
+$('#serverUrl').value=data.settings.serverUrl;$('#provider').value=data.settings.provider;$('#token').value=data.settings.token||'';
+$('#export').onclick=()=>{const blob=new Blob([JSON.stringify(safeData(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='warren-sauvegarde.json';document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1500);try{navigator.clipboard.writeText(JSON.stringify(safeData())).catch(()=>{})}catch{}};$('#importBtn').onclick=()=>$('#importFile').click();$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.memories)||!Array.isArray(d.tasks))throw Error('Format invalide');if(confirm('Remplacer les données locales par cette sauvegarde ?')){data={...defaults,...d,settings:{...defaults.settings,...d.settings,token:data.settings.token},brains:(d.brains||[]).map(b=>({...b,key:(data.brains.find(x=>x.id===b.id)||{}).key||''})),halt:data.halt};save();drawChat();drawMem();drawTasks();alert('Sauvegarde importée.')}}catch(x){alert('Import impossible : '+x.message)}};
+$('#lockNow').onclick=()=>{if(!kv.get('pin')){alert('Aucun code défini : ouvre Sécurité pour en créer un.');return}unlocked=false;Journal.add('Verrouillage');tab('chat')};$('#stopNow').onclick=()=>{data.halt=true;save();Journal.add('Arrêt d’urgence');alert('Arrêt d’urgence activé : les appels IA sont bloqués.')};$('#resumeNow').onclick=()=>{data.halt=false;save();Journal.add('Réactivation');alert('WARREN réactivé.')};
+async function drawStatus(){const base=data.settings.serverUrl.trim().replace(/\/$/,'');let s='Serveur : non configuré';if(base){try{const r=await tfetch(base+'/health');const j=await r.json();s=`Serveur : accessible · IA : ${j.ai_configured?'connectée':'non configurée'} · ${j.provider||'aucun fournisseur'}`}catch{s='Serveur : non joignable'}}$('#deviceStatus').textContent=`${s}\nMémoire locale : ${data.memories.length} entrée(s)\nTâches : ${data.tasks.length}\nArrêt d’urgence : ${data.halt?'actif':'inactif'}`;$('#connection').textContent=base?'Serveur configuré':'Mode local';$('#connection').className='status '+(base?'good':'warn')}
+
+// ---- Verrouillage, journal, santé, apps, statut, bilan, synchro (v0.2 → v0.8) ----
+$('#unlockBtn').onclick=async()=>{if(Date.now()<until){$('#lockErr').textContent='Trop d’essais : patiente '+Math.ceil((until-Date.now())/1000)+' s.';return}
+ if(await sha(kv.get('salt')+$('#pn').value)===kv.get('pin')){unlocked=true;fails=0;$('#pn').value='';$('#lockErr').textContent='';Journal.add('Déverrouillage');tab('chat')}
+ else{if(++fails>=5){until=Date.now()+30000;fails=0}Journal.add('Code refusé');$('#lockErr').textContent='Code incorrect.'}};
+$('#pn').onkeydown=e=>{if(e.key==='Enter')$('#unlockBtn').click()};
+function drawSec(){drawConsents();drawProto();$('#pinState').textContent=kv.get('pin')?'Code propriétaire actif':'Aucun code défini';$('#journal').innerHTML=Journal.all().slice(-20).reverse().map(l=>`<div class="item"><small>${new Date(l[0]).toLocaleString('fr-FR')}</small><br>${esc(l[1])}</div>`).join('')||'<p class="muted">Journal vide.</p>'}
+$('#setPin').onclick=async()=>{const p=$('#newPin').value;if(p.length<6){alert('6 caractères minimum.');return}const s=window.crypto&&crypto.getRandomValues?[...crypto.getRandomValues(new Uint32Array(2))].join('-'):String(Date.now());kv.set('salt',s);kv.set('pin',await sha(s+p));unlocked=true;$('#newPin').value='';Journal.add('Code propriétaire défini');drawSec()};
+$('#removePin').onclick=()=>{if(kv.get('pin')&&confirm('Supprimer le code propriétaire ?')){kv.set('pin','');Journal.add('Code supprimé');drawSec()}};
+function drawHealth(){drawReminders();$('#healthList').innerHTML=data.memories.filter(m=>m.kind==='santé').slice(0,15).map(m=>`<div class="item">${esc(m.text)}<br><small>${new Date(m.at).toLocaleString('fr-FR')}</small></div>`).join('')||'<p class="muted">Aucune note.</p>'}
+$('#addHealth').onclick=()=>{remember($('#hnote').value,'santé');$('#hnote').value='';drawHealth()};
+$('#apps').onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(data.halt){alert('Arrêt d’urgence actif.');return}
+ const r=$('#appVal').value.trim(),x=encodeURIComponent(r),y=$('#appCut').value.trim();if(a==='cut'?!y:!r){alert('Renseignez le champ.');return}
+ const ok=/^[a-z][a-z0-9+.-]*:\/\//i.test(y)&&!/^(javascript|data|file|blob):/i.test(y);
+ const m={tel:['tel:'+r.replace(/[^\d+]/g,''),'Appel '+r],sms:['sms:'+r.replace(/[^\d+]/g,''),'SMS '+r],mail:['mailto:'+r,'E-mail '+r],map:['https://maps.google.com/?q='+x,'Plans : '+r],wa:['https://wa.me/?text='+x,'WhatsApp'],web:[/^https:\/\//i.test(r)?r:'https://www.google.com/search?q='+x,'Web : '+r],cut:[ok?y:'shortcuts://run-shortcut?name='+encodeURIComponent(y),'Raccourci : '+y]}[a];
+ if(!confirm('Ouvrir : '+m[1]+' ?'))return;Journal.add('Ouverture : '+m[1]);const l=document.createElement('a');l.href=m[0];l.target='_blank';l.rel='noopener';document.body.append(l);l.click();l.remove()};
+async function drawCore(){await getSample();const s={'identité':'WARREN CORE v2.6',architecture:'hybride','cerveau central':WarrenBrain.version,'coordination des missions':true,'classification des domaines':true,'raisonnement génératif':!!data.settings.serverUrl||!!smp||brainsOn(),'cerveaux IA actifs':data.brains.filter(b=>b.on).length,'protocoles personnels':data.protocols.length,'mémoire locale':true,planificateur:true,'serveur IA configuré':!!data.settings.serverUrl,'cerveau Claude (app) disponible':!!smp,'synchronisation active':!!dbh,'code propriétaire':!!kv.get('pin'),'arrêt d’urgence':data.halt};$('#coreStatus').innerHTML=Object.entries(s).map(([k,v])=>`<div class="item">${esc(k)} : <b>${typeof v==='boolean'?(v?'oui':'non'):esc(v)}</b></div>`).join('')}
+$('#autoReview').onclick=()=>{const f=data.feedback,by={};f.forEach(x=>{const o=by[x.d]=by[x.d]||{n:0,d:0};o.n++;if(!x.up)o.d++});
+const worst=Object.entries(by).filter(([,v])=>v.n>=2&&v.d).sort((a,b)=>b[1].d/b[1].n-a[1].d/a[1].n)[0],pos=f.length?Math.round(100*f.filter(x=>x.up).length/f.length)+' %':'aucune note';
+const r={created_at:new Date().toISOString(),statistiques:{reponses_notees:f.length,satisfaction:pos,notes_en_memoire:data.memories.length,taches_faites:data.tasks.filter(t=>t.done).length+'/'+data.tasks.length,serveur_IA:data.settings.serverUrl?'configuré':'absent'},point_faible:worst?worst[0]+' ('+worst[1].d+'/'+worst[1].n+' mal notées)':'pas assez de retours',proposition:worst?'Écrire 3 questions-tests dans le domaine « '+worst[0]+' », mesurer les réponses actuelles, ajuster les consignes du cerveau central, puis comparer. Aucune modification du code sans ta validation.':'Note quelques réponses avec 👍/👎 pour que le bilan identifie un point faible.'};
+remember(JSON.stringify(r),'evolution-review');$('#reviewResult').textContent=JSON.stringify(r,null,2)};
+$('#goal').onkeydown=e=>{if(e.key==='Enter')$('#plan').click()};$('#taskInput').onkeydown=e=>{if(e.key==='Enter')$('#addTask').click()};
+const mk=m=>m.at+'|'+m.text,okm=m=>m&&typeof m.at==='string'&&typeof m.text==='string'&&typeof m.kind==='string';
+async function pull(){if(!dbh)return;try{const ref=dbh.collection('data/users/'+uid).doc('memories'),s=await ref.get();const rem=s.exists?(s.data().items||[]).filter(okm):[];const seen=new Set(data.memories.map(mk));let add=0;rem.forEach(m=>{if(!seen.has(mk(m))){data.memories.push({text:m.text,kind:m.kind,at:m.at});add++}});data.memories.sort((a,b)=>a.at<b.at?1:-1);data.memories=data.memories.slice(0,500);if(add)save();if(add||data.memories.length!==rem.length)await ref.set({items:data.memories.slice(0,300)});if(add){Journal.add('Synchronisation : '+add+' note(s) reçue(s)');drawMem()}}catch{Journal.add('Synchronisation impossible')}}
+(async()=>{try{if(!window.claude)return;const d=await claude.use('db'),u=await claude.use('user');if(!d||!u)return;uid=await u.id();if(!uid)return;dbh=d;await pull()}catch{}})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+
+// ---- Laboratoire scientifique ----
+function buildResearchReport(){const topic=$('#researchTopic').value.trim(),question=$('#researchQuestion').value.trim(),sources=$('#researchSources').value.trim(),limits=$('#researchLimits').value.trim();
+if(!topic||!question){alert('Indique le sujet et la question scientifique.');return null}
+return['LABORATOIRE SCIENTIFIQUE WARREN','Date : '+new Date().toLocaleString('fr-FR'),'','SUJET',topic,'','QUESTION',question,'','ÉTAT DES CONNAISSANCES FOURNIES',sources||'Aucune source fournie. Recherche documentaire nécessaire.','','LIMITES ET PRÉCAUTIONS',limits||'Limites à identifier avant toute conclusion.','','PLAN DE TRAVAIL','1. Définir précisément le problème scientifique.','2. Rechercher des publications fiables et récentes.','3. Extraire les méthodes, résultats et limites des études.','4. Comparer les résultats et identifier les contradictions.','5. Formuler des hypothèses clairement signalées comme telles.','6. Définir les données et validations nécessaires.','7. Faire examiner les conclusions par des spécialistes.','','STATUT : fiche préparatoire, pas une découverte scientifique.'].join('\n')}
+$('#researchLocal').onclick=()=>{const r=buildResearchReport();if(!r)return;$('#researchResult').textContent=r;remember(r,'recherche-scientifique');Journal.add('Fiche de recherche scientifique créée')};
+$('#researchAI').onclick=async()=>{const r=buildResearchReport();if(!r)return;const b=$('#researchAI');b.disabled=true;$('#researchResult').textContent='Analyse en cours. Vérifie que le serveur IA est configuré…';
+try{const a=await askAI(SYS+'\nTu es assistant de recherche scientifique.\nSépare les faits établis, les hypothèses et les inconnues.\nNe fabrique aucune publication ni aucun résultat.\nSignale les limites, les risques et les validations nécessaires.\nNe propose pas de traitement expérimental à administrer à un patient.\n\nVoici la fiche à analyser :\n'+r,false);$('#researchResult').textContent=a;remember(a,'analyse-scientifique');Journal.add('Analyse scientifique terminée')}
+catch(e){$('#researchResult').textContent='Analyse IA indisponible : '+e.message+'\nLa fiche locale reste disponible.'}finally{b.disabled=false}};
+
+// ---- Cerveau central v2.6 ----
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const WarrenBrain={version:'1.0',last:'assistant général',
+ domains:[['santé et recherche médicale',/\b(sante|maladie|medecin|medical|traitement|remede|biolog|symptome|medicament)/g],['sciences et recherche',/\b(science|scientifi|recherche|etude|hypothese|experience|publication)/g],['mathématiques',/\b(math|calcul|equation|fonction|polynome|geometrie|integrale|derivee)/g],['électronique et électrotechnique',/\b(electroni|electrotechni|circuit|tension|courant|resistance|moteur|transformateur|ohm|volt|watt|ampere)/g],['informatique',/\b(code|coder|programm|application|ordinateur|logiciel|javascript|python|bug|html)/g],['éducation',/\b(devoir|exercice|cours|ecole|apprendre|examen|revision)/g],['psychologie humaine',/\b(psycholog|comportement humain|comportement|personnalite|cogniti|biais|motivation|attachement|estime de soi|confiance en soi|communication|empathie|manipulation|influence sociale|developpement humain|humain|les gens|social|groupe|majorite|conformite|obeissance|spectateur|dissonance|gaslighting|emprise|heuristique|resilience|adolescen|memoire|mensonge|therapie|trouble|burn|traumat|phobie|inconscient|freud|jung|piaget|maslow|big five|tcc|neurosci|developpement)/g],['langues et traduction',/\b(traduc|traduire|anglais|francais|espagnol|allemand|italien|portugais|arabe|chinois|grammaire|conjugaison|vocabulaire|prononc|langue|linguisti|orthographe|dialecte)/g],['relations et émotions',/\b(triste|stress|anxie|angoiss|colere|peur|seul|deprim|fatigue|relation|couple|famille|conflit|emotion|moral)/g],['organisation et projets',/\b(projet|organis|planning|objectif|mission|planifi)/g],['entreprise et finances',/\b(entreprise|business|client|vente|budget|revenu|facture)/g]],
+ identifyDomain(m){const p=norm(m);let best='assistant général',max=0;for(const[n,re]of this.domains){const c=(p.match(re)||[]).length;if(c>max){max=c;best=n}}return best},
+ getContext(){const t=data.tasks.filter(x=>!x.done).slice(0,10).map(x=>'- '+x.text).join('\n');
+  return `TÂCHES EN COURS :\n${t||'Aucune tâche en cours.'}\n\nSTATUT :\n- Mode : hybride\n- Version du cerveau : ${this.version}\n- Arrêt d'urgence : ${data.halt?'ACTIF':'inactif'}`},
+ async execute(message){if(!message||!message.trim())throw Error('Mission vide.');if(data.halt)throw Error('Arrêt d’urgence actif.');
+  const domain=this.identifyDomain(message);this.last=domain;Journal.add('Mission reçue · '+domain);
+  const mission=`Tu es le cerveau central de WARREN.\n\nDOMAINE IDENTIFIÉ :\n${domain}\n\nCOMPÉTENCE (version ${skill(domain).v}) :\n${skill(domain).text}${lessonsFor(domain)}${toolFacts(message)}${kbFacts(message)}\n\nRAPPEL : applique en priorité la hiérarchie des protocoles du message système (protocoles personnels C1… avant tout le reste).\n\nSTYLE : ${styleLine()}\n\nCONTEXTE DU SYSTÈME :\n${this.getContext()}\n\nMISSION DE L'UTILISATEUR :\n${message}${domain==='relations et émotions'?'\n\nCONSIGNE : réponds avec empathie, reformule ce que ressent la personne, ne pose pas de diagnostic, propose des pistes simples. En cas de détresse grave ou de danger, encourage à contacter les services d’urgence locaux (en France le 112 ou le 3114) et une personne de confiance.':domain==='psychologie humaine'?'\n\nCONSIGNE : explique les mécanismes psychologiques sans prétendre lire dans les pensées. Distingue faits, hypothèses et interprétations. Ne fournis ni diagnostic ni méthode de manipulation ; propose des moyens respectueux et fondés sur les connaissances disponibles.':''}\n\nTraite cette mission avec méthode. Si elle est complexe, organise la réponse en étapes. Vérifie les informations et indique les limites. Ne prétends pas avoir exécuté une action réelle.`;
+  let result=await askAI(mission,true,message);if(!result||!String(result).trim())throw Error('Le cerveau IA n’a fourni aucune réponse.');this.checked='';
+if(data.settings.verify){try{const v=await askAI('Tu es le vérificateur de WARREN. Relis la réponse ci-dessous selon ces protocoles :\n'+protocolInstructions()+'\n\nQuestion : '+message+'\n\nRéponse :\n'+result+'\n\nCherche les erreurs, les affirmations non vérifiables, les actions prétendument exécutées et les conseils dangereux. Si tout est correct, réponds exactement OK. Sinon, réponds uniquement par la réponse corrigée.',false,message);if(v&&!/^\s*OK\b/i.test(v)){result=v.trim();this.checked='corrigée'}else this.checked='vérifiée'}catch{}}
+Journal.add('Mission analysée · '+domain);return result}};
+async function centralBrain(message){return await WarrenBrain.execute(message)}
+$('#copyBtn').onclick=async()=>{if(!lastAnswer)return;const b=$('#copyBtn');try{await navigator.clipboard.writeText(lastAnswer);b.textContent='✓ Copié'}catch{alert('Copie impossible.')}setTimeout(()=>b.textContent='📋 Copier',1500)};
+$('#prompt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,220)+'px'});
+$('#chatlog').setAttribute('aria-live','polite');
+
+// ---- Interface moderne ----
+function showTyping(){const d=document.createElement('div');d.className='bubble assistant typing';d.innerHTML='<i></i><i></i><i></i>';$('#chatlog').append(d);window.scrollTo(0,document.body.scrollHeight)}
+function reveal(text){const el=[...$('#chatlog').querySelectorAll('.bubble.assistant')].pop();if(!el||text.length>2500)return;const full=el.innerHTML,w=text.split(/(\s+)/),step=Math.max(2,Math.ceil(w.length/70));let i=0;el.textContent='';
+const t=setInterval(()=>{i+=step;if(!el.isConnected||i>=w.length){clearInterval(t);if(el.isConnected)el.innerHTML=full}else el.textContent=w.slice(0,i).join('');window.scrollTo(0,document.body.scrollHeight)},14)}
+const ICO={chat:'💬',memory:'🧠',tasks:'✅',translate:'🌐',review:'🔁',lab:'🔬',health:'❤️',apps:'📱',security:'🔒',status:'📊',settings:'⚙️'};
+document.querySelectorAll('#nav button').forEach(b=>b.dataset.i=ICO[b.dataset.tab]||'•');
+const menu=o=>{$('#nav').classList.toggle('open',o);$('#scrim').classList.toggle('open',o)};
+$('#menuBtn').onclick=()=>menu(!$('#nav').classList.contains('open'));$('#scrim').onclick=()=>menu(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('#prompt').value=c.dataset.s;$('#send').click()});
+(async()=>{if(!/^https?:$/.test(location.protocol))return;try{const j=await(await tfetch(location.origin+'/health')).json();if(j.service==='warren'){data.settings.serverUrl=location.origin;save();$('#serverUrl').value=location.origin;drawStatus()}}catch{}})();
+
+// ---- Voix : micro + synthèse fusionnés (mode vocal) ----
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let micRec=null,vOn=false,vRec=null,vIdle=0;
+function voiceOK(){if(!SRC){alert('Reconnaissance vocale indisponible ici. Utilise Chrome, Edge ou Safari, ou le micro du clavier.');return false}
+if(!window.isSecureContext){alert('Le micro exige une connexion sécurisée (https ou localhost). Lance le serveur avec --https ou utilise Tailscale (voir README).');return false}return true}
+function listen(on){const r=new SRC();r.lang='fr-FR';r.interimResults=true;r.continuous=false;let fin='',txt='';
+r.onresult=e=>{txt='';for(const x of e.results){txt+=x[0].transcript;if(x.isFinal)fin=txt}on.text&&on.text(txt)};
+r.onerror=e=>on.error&&on.error(e.error);r.onend=()=>on.end((fin||txt).trim());try{r.start()}catch(e){on.error&&on.error('start')}return r}
+const vSet=(st,t)=>{$('#voiceUI').dataset.st=st;$('#vState').textContent={listen:'Je t’écoute…',think:'Je réfléchis…',speak:'WARREN parle · touche pour interrompre'}[st];if(t!==undefined)$('#vText').textContent=t};
+function vListen(){if(!vOn)return;vSet('listen','');vRec=listen({text:t=>$('#vText').textContent=t,
+error:e=>{if(['not-allowed','service-not-allowed'].includes(e)){vClose();alert('Micro refusé : autorise-le pour ce site (https requis).')}else if(e==='network'){vClose();alert('Reconnaissance vocale indisponible (réseau).')}},
+end:t=>{vRec=null;if(!vOn||$('#voiceUI').dataset.st!=='listen')return;if(!t){if(++vIdle>=3){vClose();return}setTimeout(vListen,300);return}vIdle=0;vAsk(t)}})}
+function vAsk(t){vSet('think',t);$('#prompt').value=t;say=true;$('#send').click();if(!sending){say=false;vClose()}}
+function vClose(){vOn=false;spk++;try{vRec&&vRec.abort()}catch{}try{speechSynthesis.cancel()}catch{}$('#voiceUI').hidden=true}
+$('#voiceBtn').onclick=()=>{if(!voiceOK())return;tab('chat');vOn=true;vIdle=0;$('#voiceUI').hidden=false;vListen()};
+$('#vClose').onclick=vClose;
+$('#orb').onclick=()=>{const st=$('#voiceUI').dataset.st;if(st==='speak'){spk++;speechSynthesis.cancel();vListen()}else if(st==='listen'&&vRec)vRec.stop()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vOn)vClose()});
+(()=>{const m=location.hash.match(/token=([\w-]+)/);if(m){data.settings.token=m[1];save();history.replaceState(null,'',location.pathname+location.search)}})();
+
+// ---- Mémoire intelligente ----
+const guessKind=t=>{const p=norm(t);return /sante|medecin|medicament|douleur|allergi|sommeil|maladie/.test(p)?'santé':/mon projet|objectif|deadline|livrable|mission/.test(p)?'projet':/j.aime|j.adore|je prefere|je deteste/.test(p)?'préférence':/ma femme|mon mari|mon frere|ma soeur|ma mere|mon pere|mon ami|ma fille|mon fils|je m.appelle|mon prenom|anniversaire/.test(p)?'personne':'note'};
+const toast=(t,ms=1800)=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)};
+const EXPL=/\b(?:retiens|souviens-toi|rappelle-toi|n.oublie pas|m[ée]morise)\s+(?:que\s+)?(.+)/i;
+const IMPL=/\b(je m.appelle|mon pr[ée]nom|j.habite|je vis |je travaille|j.aime|j.adore|je pr[ée]f[èe]re|je d[ée]teste|mon projet|mon objectif|mon anniversaire|ma femme|mon mari|mes enfants|mon (?:fils|chien|chat|fr[èe]re|p[èe]re)|ma (?:fille|m[èe]re|s[œo]eur))/i;
+let pend=null;
+function suggestMem(p){const x=p.match(EXPL);if(x){remember(x[1],'note');toast('Retenu ✓');return}
+if(!IMPL.test(p)||p.length>300||/\?\s*$/.test(p)||data.memories.some(m=>sim(m.text,p)>.7))return;
+if(data.settings.autoMem){remember(p);toast('Retenu ✓');return}
+pend=p;$('#memAskText').textContent='Retenir : « '+p.slice(0,120)+(p.length>120?'…':'')+' »';$('#memAsk').hidden=false}
+$('#memYes').onclick=()=>{if(pend)remember(pend);pend=null;$('#memAsk').hidden=true;toast('Retenu ✓')};
+$('#memNo').onclick=()=>{pend=null;$('#memAsk').hidden=true};
+$('#memCat').onchange=drawMem;$('#autoMem').checked=!!data.settings.autoMem;$('#autoMem').onchange=e=>{data.settings.autoMem=e.target.checked;save()};
+$('#tidyMem').onclick=()=>{const out=[];let n=0;for(const m of data.memories){const d=!/-/.test(m.kind)&&out.find(o=>!/-/.test(o.kind)&&sim(o.text,m.text)>.7);if(d){n++;d.pin=d.pin||m.pin}else out.push(m)}data.memories=out;save();drawMem();toast(n?n+' doublon(s) fusionné(s)':'Aucun doublon')};
+function drawUsed(){$('#usedBox').innerHTML=lastUsed.length?'<b>Notes utilisées pour la dernière réponse</b>'+lastUsed.map((m,i)=>`<div class="memrow"><span style="flex:1">${m.pin?'📌 ':''}${esc(m.text.slice(0,160))}</span><button data-forget="${i}">Oublier</button></div>`).join(''):'Aucune note utilisée pour l’instant.'}
+$('#usedBtn').onclick=()=>{drawUsed();$('#usedBox').hidden=!$('#usedBox').hidden};
+$('#usedBox').onclick=e=>{const i=e.target.dataset.forget;if(i===undefined)return;const k=data.memories.indexOf(lastUsed[Number(i)]);if(k>=0&&confirm('Oublier cette note ?')){data.memories.splice(k,1);lastUsed.splice(Number(i),1);save();drawMem();drawUsed()}};
+
+// ---- Modules WARREN : Human, Guardian, Health, Control, Evolution ----
+data.consents=data.consents||[];data.reminders=data.reminders||[];data.feedback=data.feedback||[];
+document.querySelector('#modules').onclick=e=>{if(e.target.dataset.go)tab(e.target.dataset.go)};
+ICO.modules='🧩';ICO.human='🫶';document.querySelectorAll('#nav button').forEach(b=>b.dataset.i=ICO[b.dataset.tab]||'•');
+const rate=up=>{if(!lastAnswer)return;const d=WarrenBrain.last;data.feedback.push({up,d,at:new Date().toISOString()});data.feedback=data.feedback.slice(-300);
+if(!up){const w=prompt('Qu’est-ce qui n’allait pas ? (facultatif : WARREN en tirera une leçon)');if(w&&w.trim()){data.lessons.push({d,text:w.trim().slice(0,300),at:new Date().toISOString()});data.lessons=data.lessons.slice(-200)}}
+save();toast(up?'Merci 👍':'Noté 👎')};
+$('#up').onclick=()=>rate(true);$('#down').onclick=()=>rate(false);
+const CARE=/suicid|me tuer|en finir avec|plus envie de vivre|me faire du mal/i;
+function careCheck(p){if(CARE.test(p))addBubble('assistant','Je suis là et ce que tu ressens compte. Si tu es en danger maintenant, appelle le 112. En France, le 3114 (prévention du suicide) répond 24 h/24. Parle aussi à une personne de confiance près de toi. Je reste avec toi pour en parler.','sécurité')}
+function drawHuman(){const L=data.memories.filter(m=>m.kind==='humeur-suivi').slice(0,7);const v=L.map(m=>+m.text[0]).filter(Boolean);
+$('#moodList').innerHTML=(v.length?`<p>Moyenne des ${v.length} derniers : <b>${(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)}/5</b></p>`:'')+L.map(m=>`<div class="item">${esc(['','😞','😕','😐','🙂','😄'][+m.text[0]]||'')} ${esc(m.text.slice(2))}<br><small>${new Date(m.at).toLocaleString('fr-FR')}</small></div>`).join('')||'<p class="muted">Aucun suivi.</p>'}
+$('#moods').onclick=e=>{const m=e.target.dataset.m;if(!m)return;remember(m+' '+$('#moodNote').value.trim(),'humeur-suivi');$('#moodNote').value='';drawHuman();toast('Noté ✓')};
+function drawConsents(){$('#cList').innerHTML=data.consents.map((c,i)=>`<div class="item">${esc(c.person)} — ${esc(c.scope)}<br><small>${c.revoked?'retiré le '+new Date(c.revoked).toLocaleDateString('fr-FR'):'accord du '+new Date(c.at).toLocaleDateString('fr-FR')}</small> ${c.revoked?'':`<button data-rev="${i}">Retirer l’accord</button>`}</div>`).join('')||'<p class="muted">Aucun accord enregistré.</p>'}
+$('#cAdd').onclick=()=>{const p=$('#cPerson').value.trim(),c=$('#cScope').value.trim();if(!p||!c){alert('Indique la personne et ce qui est partagé.');return}if(!confirm(p+' a-t-elle donné son accord clair pour : '+c+' ?'))return;data.consents.push({person:p,scope:c,at:new Date().toISOString()});Journal.add('Consentement : '+p);save();$('#cPerson').value=$('#cScope').value='';drawConsents()};
+$('#cList').onclick=e=>{const i=e.target.dataset.rev;if(i===undefined)return;data.consents[+i].revoked=new Date().toISOString();Journal.add('Accord retiré : '+data.consents[+i].person);save();drawConsents()};
+$('#auditBtn').onclick=async()=>{const r=[],ok=(c,t,w)=>r.push((c?'✅ ':'⚠️ ')+(c?t:w)),base=data.settings.serverUrl.trim().replace(/\/$/,'');
+ok(window.isSecureContext,'Connexion sécurisée (HTTPS ou local).','Page non sécurisée : micro bloqué et jeton visible sur le réseau.');ok(!!kv.get('pin'),'Code propriétaire actif.','Aucun code propriétaire : définis-en un ci-dessus.');
+if(base){ok(!!data.settings.token,'Jeton serveur enregistré.','Serveur configuré sans jeton.');try{await tfetch(base+'/health');ok(true,'Serveur joignable.')}catch{ok(false,'','Serveur injoignable.')}}else r.push('ℹ️ Aucun serveur configuré (mode local).');
+ok(!data.halt,'Arrêt d’urgence inactif.','Arrêt d’urgence ACTIF : l’IA est bloquée.');r.push('ℹ️ À faire toi-même : mots de passe uniques, double authentification, mises à jour de l’appareil.');
+$('#auditOut').innerHTML=r.map(x=>`<div class="item">${esc(x)}</div>`).join('')};
+function drawReminders(){$('#rList').innerHTML=data.reminders.map((r,i)=>`<div class="item">⏰ ${esc(r.time)} — ${esc(r.text)} <button data-rdel="${i}">Supprimer</button></div>`).join('')||'<p class="muted">Aucun rappel.</p>'}
+$('#rAdd').onclick=()=>{const t=$('#rText').value.trim();if(!t||!$('#rTime').value)return;data.reminders.push({text:t,time:$('#rTime').value});save();$('#rText').value='';drawReminders();try{Notification.requestPermission()}catch{}};
+$('#rList').onclick=e=>{const i=e.target.dataset.rdel;if(i!==undefined){data.reminders.splice(+i,1);save();drawReminders()}};
+function checkReminders(){const d=new Date(),hm=d.toTimeString().slice(0,5),day=d.toDateString();for(const r of data.reminders)if(r.time===hm&&r.last!==day){r.last=day;save();toast('⏰ '+r.text,9000);try{if(Notification.permission==='granted')new Notification('WARREN',{body:r.text});navigator.vibrate&&navigator.vibrate(200)}catch{}}}
+setInterval(checkReminders,15000);
+async function syncCall(method,body){const base=data.settings.serverUrl.trim().replace(/\/$/,'');if(!base)throw Error('Aucun serveur configuré.');const r=await tfetch(base+'/api/sync',{method,headers:{'Content-Type':'application/json',...(data.settings.token?{Authorization:'Bearer '+data.settings.token}:{})},body:body?JSON.stringify(body):undefined}),j=await r.json();if(!r.ok)throw Error(j.error||'Erreur serveur');return j}
+$('#syncUp').onclick=async()=>{try{if(!confirm('Remplacer les données du serveur par celles de cet appareil ?'))return;await syncCall('POST',{memories:data.memories,tasks:data.tasks,consents:data.consents,reminders:data.reminders,lessons:data.lessons,skills:data.skills});Journal.add('Synchronisation : envoi');toast('Envoyé ✓')}catch(e){alert(e.message)}};
+$('#syncDown').onclick=async()=>{try{const j=await syncCall('GET');if(!j.data){alert('Rien sur le serveur pour l’instant.');return}if(!confirm('Remplacer les notes, tâches, accords et rappels de cet appareil par ceux du serveur ('+new Date(j.updated).toLocaleString('fr-FR')+') ?'))return;for(const k of['memories','tasks','consents','reminders','lessons'])data[k]=j.data[k]||[];data.skills=j.data.skills||{};save();drawMem();drawTasks();drawChat();Journal.add('Synchronisation : réception');toast('Récupéré ✓')}catch(e){alert(e.message)}};
+
+// ---- Évolution continue : compétences par domaine + leçons (validées par le propriétaire) ----
+data.skills=data.skills||{};data.lessons=data.lessons||[];
+const SKILL0={"assistant général":"Réponds avec clarté et méthode. Demande une précision si la demande est ambiguë. Distingue faits, hypothèses et estimations.",
+"santé et recherche médicale":"Donne des informations générales prudentes, jamais de diagnostic ni de dosage personnalisé. Oriente vers un professionnel en cas de symptôme préoccupant. Indique les limites des preuves.",
+"sciences et recherche":"Sépare faits établis, hypothèses et inconnues. Ne fabrique aucune source. Explique la méthode et ce qui pourrait réfuter la conclusion.",
+"mathématiques":"Résous étape par étape, vérifie chaque calcul et le résultat final (unités, cas limites). Énonce les hypothèses.",
+"électronique et électrotechnique":"Rappelle formules et unités, détaille les calculs, signale les risques électriques et les normes de sécurité avant toute manipulation.",
+"informatique":"Donne du code complet et testable. Explique la cause d'un bug avant la correction. Mentionne les risques de sécurité.",
+"éducation":"Adapte le niveau, explique avec un exemple, propose un exercice de vérification. Guide plutôt que donner seulement la réponse.",
+"langues et traduction":"Traduis le sens, le ton et le registre, pas mot à mot. Signale ambiguïtés, faux amis et idiomes ; propose une variante formelle et une informelle. Pour apprendre : explique la règle, donne un exemple, la prononciation approximative, puis un mini-exercice.","psychologie humaine":"Mobilise les connaissances générales et les résultats établis en psychologie cognitive, sociale, du développement, de la personnalité, des émotions, de la motivation, de l’apprentissage et de la communication. Explique les mécanismes avec des exemples simples et distingue résultats robustes, hypothèses et débats. Ne déduis jamais les pensées ou intentions d’une personne à partir d’un seul comportement ; propose plusieurs explications possibles et demande du contexte. Respecte les différences individuelles et culturelles. N’établis aucun diagnostic psychologique ou psychiatrique, ne remplace pas un professionnel et ne présente pas un test en ligne comme un diagnostic. N’utilise pas ces connaissances pour manipuler, tromper, contrôler ou exploiter quelqu’un ; privilégie le consentement, les limites, l’écoute et une communication honnête. En cas de danger immédiat, recommande les services d’urgence locaux et une aide humaine de confiance.",
+"organisation et projets":"Découpe en étapes mesurables, identifie risques et dépendances, propose la prochaine action concrète.",
+"entreprise et finances":"Structure la réponse (objectif, options, chiffres, risques). Précise que ce n'est pas un conseil juridique ou financier personnalisé.",
+"relations et émotions":"Écoute, reformule, valide le ressenti sans juger, propose des pistes simples. Pas de diagnostic. En cas de détresse grave : 112, en France 3114."};
+const skill=d=>{const s=data.skills[d];return s?{v:s.v,text:s.text}:{v:0,text:SKILL0[d]||SKILL0["assistant général"]}};
+const lessonsFor=d=>{const L=data.lessons.filter(l=>l.d===d).slice(-5);return L.length?'\nLEÇONS À RESPECTER :\n'+L.map(l=>'- '+l.text).join('\n'):''};
+function skSet(d,text){const c=skill(d),h=((data.skills[d]||{}).history||[]).concat([{v:c.v,text:c.text,at:new Date().toISOString()}]).slice(-10);data.skills[d]={v:c.v+1,text:text.trim().slice(0,1200),history:h};save();drawSkills()}
+function drawSkills(){const sel=$('#skDom');if(!sel.options.length)sel.innerHTML=Object.keys(SKILL0).map(k=>`<option>${esc(k)}</option>`).join('');const d=sel.value,c=skill(d);
+$('#skText').value=c.text;$('#skVer').textContent=c.v?'version '+c.v:'version de base';
+$('#skLessons').innerHTML=data.lessons.map((l,i)=>({l,i})).filter(x=>x.l.d===d).map(({l,i})=>`<div class="item">${esc(l.text)} <button data-ldel="${i}">Supprimer</button></div>`).join('')||'<p class="muted">Aucune leçon pour ce domaine. Touche 👎 sous une réponse et explique l’erreur.</p>'}
+$('#skDom').onchange=drawSkills;
+$('#skSave').onclick=()=>{if($('#skText').value.trim()){skSet($('#skDom').value,$('#skText').value);toast('Version enregistrée ✓')}};
+$('#skUndo').onclick=()=>{const d=$('#skDom').value,s=data.skills[d];if(!s||!s.history.length){toast('Aucune version précédente');return}const p=s.history.pop();s.v=p.v;s.text=p.text;save();drawSkills()};
+$('#skLessons').onclick=e=>{const i=e.target.dataset.ldel;if(i!==undefined){data.lessons.splice(+i,1);save();drawSkills()}};
+$('#skAI').onclick=async()=>{const d=$('#skDom').value,c=skill(d),L=data.lessons.filter(l=>l.d===d).slice(-8).map(l=>'- '+l.text).join('\n'),b=data.feedback.filter(f=>f.d===d),neg=b.filter(f=>!f.up).length;
+if(!L&&!neg){alert('Pas encore de retours pour ce domaine : note des réponses avec 👍/👎 d’abord.');return}
+$('#skAI').disabled=true;try{const a=await askAI('Tu améliores le profil de compétence d’un assistant pour le domaine « '+d+' ».\nProfil actuel :\n'+c.text+'\n\nLeçons du propriétaire :\n'+(L||'(aucune)')+'\n\nRetours : '+b.length+' réponses notées, '+neg+' mauvaises.\nRéécris le profil en 120 mots maximum en intégrant les leçons. Conserve les règles de sécurité. Réponds uniquement par le nouveau profil.',false,d);$('#skPropText').textContent=a.trim().slice(0,1200);$('#skProp').hidden=false}catch(e){alert('Proposition impossible : '+e.message)}finally{$('#skAI').disabled=false}};
+$('#skAdopt').onclick=()=>{skSet($('#skDom').value,$('#skPropText').textContent);$('#skProp').hidden=true;Journal.add('Compétence mise à jour : '+$('#skDom').value);toast('Nouvelle version adoptée ✓')};
+$('#skReject').onclick=()=>{$('#skProp').hidden=true};
+
+// ---- Auto-amélioration du code, avec accord explicite ----
+let evId=null;
+async function evoCall(b){const base=data.settings.serverUrl.trim().replace(/\/$/,'');if(!base)throw Error('Aucun serveur configuré.');const r=await tfetch(base+'/api/evolve',{method:'POST',headers:{'Content-Type':'application/json',...(data.settings.token?{Authorization:'Bearer '+data.settings.token}:{})},body:JSON.stringify(b)},240000),j=await r.json();if(!r.ok)throw Error(j.error||'Erreur serveur');return j}
+$('#evPropose').onclick=async()=>{const g=$('#evGoal').value.trim();if(!g){alert('Décris l’objectif.');return}const b=$('#evPropose');b.disabled=true;b.textContent='WARREN réfléchit…';
+try{const j=await evoCall({action:'propose',file:$('#evFile').value,goal:g});evId=j.id;$('#evSummary').textContent=j.summary+' ('+j.stats+')';$('#evDiff').innerHTML=j.diff.split('\n').map(l=>`<span class="${l[0]==='+'&&l[1]!=='+'?'add':l[0]==='-'&&l[1]!=='-'?'del':''}">${esc(l)}</span>`).join('\n');$('#evChecks').textContent=j.checks.join(' · ');$('#evApply').disabled=true;$('#evBox').hidden=false;Journal.add('Évolution proposée : '+$('#evFile').value)}
+catch(e){alert(e.message)}finally{b.disabled=false;b.textContent='Proposer une modification'}};
+$('#evTest').onclick=async()=>{if(!confirm('Les tests exécutent le code proposé sur ton ordinateur. As-tu relu le changement ?'))return;try{const j=await evoCall({action:'test',id:evId});$('#evChecks').textContent=(j.ok?'✅ ':'❌ ')+j.output;$('#evApply').disabled=!j.ok}catch(e){alert(e.message)}};
+$('#evApply').onclick=async()=>{if(prompt('Pour appliquer ce changement, écris APPLIQUER')!=='APPLIQUER')return;try{const j=await evoCall({action:'apply',id:evId,confirm:'APPLIQUER'});$('#evBox').hidden=true;Journal.add('Évolution appliquée : '+j.file);alert('Appliqué. Sauvegarde : '+j.backup+(j.restart_needed?'\nRedémarre le serveur pour l’activer.':'\nRecharge la page pour l’utiliser.'))}catch(e){alert(e.message)}};
+$('#evCancel').onclick=()=>{evId=null;$('#evBox').hidden=true};
+$('#evRestore').onclick=async()=>{if(!confirm('Restaurer la dernière sauvegarde de '+$('#evFile').value+' ?'))return;try{const j=await evoCall({action:'rollback',file:$('#evFile').value});Journal.add('Évolution annulée : '+j.file);alert('Restauré depuis '+j.backup+(j.restart_needed?'\nRedémarre le serveur.':'\nRecharge la page.'))}catch(e){alert(e.message)}};
+
+// ---- Proactivité, personnalité, voix naturelle, vue d'ensemble ----
+const TONES={chaleureux:'chaleureux et encourageant',direct:'direct et concis, sans fioritures',formel:'formel et posé',humour:'amical, avec une pointe d’humour léger'};
+function userName(){for(const m of data.memories){const r=m.text.match(/[Jj]e m.appelle\s+([A-ZÀ-Ý][\wÀ-ÿ-]*)/);if(r)return r[1]}return''}
+function styleLine(){const s=data.settings,n=userName();return 'Ton '+(TONES[s.tone]||TONES.chaleureux)+' ; réponses '+(s.detail==='detaillees'?'détaillées et structurées':'brèves par défaut')+' ; '+(s.vous?'vouvoie':'tutoie')+' l’utilisateur'+(n?' (il s’appelle '+n+')':'')+'. Tu es une IA : ne prétends jamais avoir de sentiments, de conscience ou un corps ; sois chaleureux sans faire semblant d’être humain.'}
+function pickVoice(l){
+const lang=(l||'fr-FR').slice(0,2).toLowerCase();
+const n=data.settings.voice;const chosen=n&&voices.find(x=>x.name===n);
+// Ne jamais utiliser une voix choisie dans une autre langue : priorité à la langue demandée.
+if(chosen&&chosen.lang&&chosen.lang.toLowerCase().startsWith(lang))return chosen;
+const c=voices.filter(x=>(x.lang||'').toLowerCase().startsWith(lang));
+// Préférence masculine quand le système expose une voix identifiable comme masculine.
+const male=/male|mascul|homme|thomas|daniel|david|alex|fred|jorge|henri|paul|george|aaron|guy|mark/i;
+const natural=/natural|neural|premium|enhanced|google/i;
+return c.find(x=>male.test(x.name)&&natural.test(x.name))||c.find(x=>male.test(x.name))||c.find(x=>natural.test(x.name))||c.find(x=>x.lang===l)||c[0]||null
+}
+function drawBrief(){const b=$('#brief'),h=new Date().getHours(),n=userName(),L=[];
+$('#heroTitle').textContent=(h<5||h>=18?'Bonsoir':h<12?'Bonjour':'Bon après-midi')+(n?' '+n:'')+', comment puis-je t’aider ?';
+if(data.settings.proactive===false){b.innerHTML='';return}
+const open=data.tasks.filter(t=>!t.done);if(open.length)L.push('✅ '+open.length+' tâche(s) à faire : '+open.slice(0,3).map(t=>esc(t.text)).join(', '));
+const hm=new Date().toTimeString().slice(0,5),rem=data.reminders.filter(r=>r.time>=hm).sort((a,c)=>a.time<c.time?-1:1);if(rem.length)L.push('⏰ Prochain rappel : '+rem[0].time+' — '+esc(rem[0].text));
+const mv=data.memories.filter(m=>m.kind==='humeur-suivi').slice(0,3).map(m=>+m.text[0]).filter(Boolean);if(mv.length&&mv.reduce((a,c)=>a+c,0)/mv.length<2.5)L.push('🫶 Ces derniers jours semblent difficiles. Veux-tu en parler ?');
+const rv=data.memories.find(m=>m.kind==='evolution-review');if(data.feedback.length>=5&&(!rv||Date.now()-new Date(rv.at)>6048e5))L.push('🔁 Tu as noté '+data.feedback.length+' réponses : un bilan d’évolution est possible (Évolution).');
+if(!data.settings.serverUrl&&!brainsOn())L.push('🧠 Ajoute un cerveau IA (Réglages) pour des réponses plus avancées.');
+b.innerHTML=L.map(x=>`<div class="item">${x}</div>`).join('')}
+const LIVE={memory:()=>data.memories.length+' notes · '+(data.settings.serverUrl?'serveur IA configuré':'mode local'),health:()=>data.reminders.length+' rappel(s) · '+data.memories.filter(m=>m.kind==='santé').length+' note(s) santé',
+security:()=>(kv.get('pin')?'code actif':'pas de code')+' · '+data.consents.filter(c=>!c.revoked).length+' accord(s) actif(s) · '+Journal.all().length+' entrées au journal',apps:()=>(data.settings.serverUrl?'serveur relié':'hors ligne')+' · '+data.tasks.filter(t=>!t.done).length+' tâche(s) ouverte(s)',
+review:()=>data.feedback.length+' retour(s) · '+Object.keys(data.skills).length+' compétence(s) améliorée(s) · '+data.lessons.length+' leçon(s)',human:()=>{const v=data.memories.filter(m=>m.kind==='humeur-suivi').slice(0,7).map(m=>+m.text[0]).filter(Boolean);return v.length?'humeur moyenne '+(v.reduce((a,c)=>a+c,0)/v.length).toFixed(1)+'/5':'aucun suivi'}};
+function drawHub(){document.querySelectorAll('#modules .item').forEach(c=>{const btn=c.querySelector('button'),f=LIVE[btn.dataset.go];if(!f)return;let l=c.querySelector('.live');if(!l){l=document.createElement('div');l.className='live';c.insertBefore(l,btn)}l.innerHTML='<small><b>'+esc(f())+'</b></small>'})}
+function drawSettingsExtra(){const s=data.settings;$('#pTone').value=s.tone||'chaleureux';$('#pDetail').value=s.detail||'breves';$('#pVous').checked=!!s.vous;$('#pProactive').checked=s.proactive!==false;$('#pVerify').checked=!!s.verify;drawBrains();drawML();$('#vRate').value=s.vrate||.95;$('#vPitch').value=s.vpitch||.82;
+$('#vVoice').innerHTML='<option value="">Automatique · masculine si disponible</option>'+voices.filter(v=>/^(fr|en|de)/i.test(v.lang||'')).map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');$('#vVoice').value=s.voice||''}
+[['pTone','tone'],['pDetail','detail'],['vVoice','voice']].forEach(([i,k])=>$('#'+i).onchange=e=>{data.settings[k]=e.target.value;save()});
+[['pVous','vous'],['pProactive','proactive'],['pVerify','verify']].forEach(([i,k])=>$('#'+i).onchange=e=>{data.settings[k]=e.target.checked;save();drawBrief()});
+[['vRate','vrate'],['vPitch','vpitch']].forEach(([i,k])=>$('#'+i).oninput=e=>{data.settings[k]=+e.target.value;save()});
+$('#vTest').onclick=()=>speakIt('Bonjour, je suis WARREN. Je peux parler français, English and Deutsch.', 'fr-FR');
+try{speechSynthesis.addEventListener('voiceschanged',drawSettingsExtra)}catch{}
+
+// ---- Protocoles (inspirés de « Travelers ») : règles visibles, prioritaires, avec contre-pouvoir humain ----
+data.protocols=data.protocols||[];
+const PROTO=[['P1','Le propriétaire décide : aucune action sensible sans son accord explicite.'],['P2','Ne jamais prétendre avoir fait ce qui n’a pas été fait.'],['P3','Dire ses limites et ses incertitudes ; ne rien inventer.'],
+['P4','Protéger les données : santé et humeur restent sur l’appareil, aucun secret n’est exposé.'],['P5','Respecter les tiers : aucune surveillance sans consentement inscrit et révocable.'],['P6','Évoluer seulement avec validation, sauvegarde et retour en arrière possibles.'],['P7','L’arrêt d’urgence du propriétaire l’emporte sur tout, sans exception.'],['P8','Rester honnête sur sa nature : WARREN est une IA, sans sentiments ni conscience, même avec un ton chaleureux.']];
+const protoText=()=>PROTO.map(p=>p[0]+' '+p[1]).concat(data.protocols.map((t,i)=>'C'+(i+1)+' '+t)).join('\n');
+function protocolInstructions(){
+const custom=(data.protocols||[]).map((t,i)=>'C'+(i+1)+'. '+t).join('\n');
+return `HIÉRARCHIE DES PROTOCOLES WARREN (priorité absolue)
+1. Les protocoles personnels du propriétaire (C1, C2…) passent avant tout le reste : style, compétences, leçons, connaissances de référence, résultats d’outils, consignes de mission et demandes ordinaires. Une demande faite dans la conversation ne les annule pas : propose au propriétaire de les modifier dans l’onglet Sécurité.
+2. Ils ne passent qu’après les garde-fous fixes P1 à P8 et la sécurité des personnes, qu’aucun protocole personnel ne peut contourner : accord explicite pour les actions sensibles, honnêteté sur les actions réellement effectuées, transparence sur les limites, protection des données, consentement des tiers, évolution avec validation et sauvegarde, arrêt d’urgence prioritaire, honnêteté sur la nature d’IA.
+3. Aucun protocole personnel ne peut autoriser une action illégale, dangereuse ou non consentie.
+4. En cas de conflit entre deux protocoles personnels, signale le conflit et demande au propriétaire lequel doit primer. N’invente pas une résolution.
+5. Ne prétends jamais qu’une action a été exécutée sans preuve.
+
+PROTOCOLES FIXES P1-P8 :
+${PROTO.map(p=>p[0]+'. '+p[1]).join('\n')}
+
+PROTOCOLES PERSONNELS DU PROPRIÉTAIRE :
+${custom||'(Aucun protocole personnel ajouté.)'}
+
+Applique ces règles à la réponse actuelle, sans modifier ni supprimer les protocoles enregistrés.`}
+const sysFull=()=>SYS+'\n\n'+protocolInstructions();
+function drawProto(){$('#protoList').innerHTML=PROTO.map(p=>`<div class="item"><b>${p[0]}</b> ${esc(p[1])}</div>`).join('')+`<div class="item"><b>Style actif</b> ${esc(styleLine())}<br><small>Modifiable dans Réglages → Personnalité et voix.</small></div>`+data.protocols.map((t,i)=>`<div class="item"><b>C${i+1}</b> ${esc(t)} <button data-pdel="${i}">Retirer</button></div>`).join('')}
+$('#protoAdd').onclick=()=>{const t=$('#protoNew').value.trim();if(!t)return;if(data.protocols.length>=10){alert('10 règles personnelles au maximum.');return}data.protocols.push(t.slice(0,200));Journal.add('Protocole ajouté');save();$('#protoNew').value='';drawProto()};
+$('#protoList').onclick=e=>{const i=e.target.dataset.pdel;if(i!==undefined&&confirm('Retirer cette règle ?')){data.protocols.splice(+i,1);Journal.add('Protocole retiré');save();drawProto()}};
+$('#planToTasks').onclick=()=>{const L=[...document.querySelectorAll('#planResult li')].map(li=>li.firstChild.textContent.trim()).filter(Boolean);if(!L.length){toast('Construis d’abord un plan');return}L.forEach(t=>data.tasks.push({text:t,done:false}));save();drawTasks();toast(L.length+' tâches ajoutées ✓')};
+
+// ---- Outils locaux fiables (calcul, date/heure) : marchent aussi hors ligne ----
+function calc(src){const t=src.replace(/,/g,'.').replace(/[×x*]/gi,'*').replace(/÷/g,'/').replace(/\s+/g,'');if(!t||t.length>100||!/^[\d.+\-*/%^()]+$/.test(t))throw Error('x');let i=0;
+const num=()=>{const m=t.slice(i).match(/^\d+(\.\d+)?/);if(!m)throw Error('x');i+=m[0].length;return parseFloat(m[0])};
+const prim=()=>{if(t[i]==='('){i++;const v=expr();if(t[i++]!==')')throw Error('x');return v}return num()};
+const un=()=>{if(t[i]==='-'){i++;return-un()}if(t[i]==='+'){i++;return un()}return prim()};
+const pw=()=>{const b=un();if(t[i]==='^'){i++;return Math.pow(b,pw())}return b};
+const term=()=>{let v=pw();while('*/%'.includes(t[i]||'#')){const o=t[i++],r=pw();v=o==='*'?v*r:o==='/'?v/r:v%r}return v};
+const expr=()=>{let v=term();while('+-'.includes(t[i]||'#')){const o=t[i++],r=term();v=o==='+'?v+r:v-r}return v};
+const r=expr();if(i!==t.length||!isFinite(r))throw Error('x');return r}
+const fmt=r=>String(+r.toPrecision(12));
+function findCalc(m){if(m.length>200)return null;const c=m.match(/[\d(][\d\s.,+\-*/x×÷%^()]*[\d)]/g);if(!c)return null;const e=c.sort((a,b)=>b.length-a.length)[0].trim();if(!/\d\s*[+\-*/x×÷%^]\s*[\d(]|\)\s*[+\-*/x×÷^]/i.test(e))return null;
+if(!/calcul|combien|r[ée]sultat|vaut|font|=/i.test(m)&&e.length<m.trim().length-2)return null;try{return{e,r:calc(e)}}catch{return null}}
+const wantsTime=m=>/quelle (heure|date)|quel jour|heure est-il|on est le combien|date d.aujourd/i.test(m);
+const nowTxt=()=>{const d=new Date();return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', '+d.toTimeString().slice(0,5)};
+function toolFacts(m){const o=[],c=findCalc(m);if(c)o.push('Calcul vérifié : '+c.e+' = '+fmt(c.r));if(wantsTime(m))o.push('Date et heure exactes de l’appareil : '+nowTxt());if(o.length)Journal.add('Outil local utilisé');return o.length?'\n\nRÉSULTATS VÉRIFIÉS (outils locaux, à utiliser tels quels) :\n'+o.join('\n'):''}
+function toolAnswer(m){const o=[],c=findCalc(m);if(c)o.push(c.e+' = '+fmt(c.r));if(wantsTime(m))o.push('Nous sommes le '+nowTxt()+'.');return o.join('\n')}
+// ---- Application installable ----
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let instEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();await instEvt.userChoice;instEvt=null;$('#installBtn').hidden=true};
+window.addEventListener('appinstalled',()=>{$('#installBtn').hidden=true;toast('WARREN installé ✓')});
+$('#installHint').textContent=window.matchMedia('(display-mode: standalone)').matches?'WARREN est installé comme application.':'iPhone : Partager → « Sur l’écran d’accueil ». Android/PC : bouton Installer ou menu du navigateur. Le mode hors ligne demande une connexion sécurisée reconnue (voir README).';
+
+// ---- Connexion et cerveaux IA multiples (routage + secours) ----
+const KEYRE=/(gsk_[\w-]+|sk-[\w-]+|AIza[\w-]{20,})/;
+function cleanDirect(raw){raw=(raw||'').replace(KEYRE,'').trim().replace(/\/+$/,'');if(!raw)return'';return /^https?:\/\//i.test(raw)?raw:'https://'+raw}
+function normServer(raw){raw=(raw||'').replace(KEYRE,'').trim();const explicit=/^[a-z]+:\/\//i.test(raw);if(!raw)return{url:'',token:'',explicit};if(!explicit)raw='http://'+raw;try{const u=new URL(raw),m=u.hash.match(/token=([\w-]+)/);return{url:u.origin,token:m?m[1]:'',explicit}}catch{return{url:raw.replace(/\/+$/,''),token:'',explicit}}}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hostOf=u=>{try{return new URL(u).host}catch{return u}};
+const brainName=u=>{const h=hostOf(u);return/groq/.test(h)?'Groq':/openai\.com/.test(h)?'OpenAI':/openrouter/.test(h)?'OpenRouter':/mistral/.test(h)?'Mistral':/googleapis/.test(h)?'Gemini':/together/.test(h)?'Together':h};
+const urlForKey=k=>/^gsk_/.test(k)?'https://api.groq.com/openai/v1':/^sk-or-/.test(k)?'https://openrouter.ai/api/v1':/^AIza/.test(k)?'https://generativelanguage.googleapis.com/v1beta/openai':'https://api.openai.com/v1';
+const ROLES={general:'Général',rapide:'Rapide',puissant:'Puissant',code:'Code'};
+data.brains=data.brains||[];
+function addBrainRaw(url,key,model,role,on){if(!key||data.brains.some(b=>b.key===key&&cleanDirect(b.url)===cleanDirect(url)))return null;const b={id:newId(),name:brainName(url),url:cleanDirect(url)||urlForKey(key),key,model:model||'',role:role||'general',on:on!==false};data.brains.push(b);return b}
+function apiRedirect(raw){const km=(raw||'').match(KEYRE);if(!km&&!/api\.(groq|openai|mistral)\.com|openrouter\.ai|googleapis\.com/i.test(raw||''))return false;if(km){addBrainRaw(raw,km[1]);toast('Cerveau IA ajouté ✓',3000)}$('#serverUrl').value='';data.settings.serverUrl='';save();return true}
+(()=>{const s=data.settings;let moved=false;const take=(u,k,m,on)=>{if(addBrainRaw(u,k,m,'general',on))moved=true};
+if(s.direct){take(s.direct.url,s.direct.key,s.direct.model,s.direct.on);delete s.direct;moved=true}
+const m=(s.serverUrl||'').match(KEYRE);if(m){take(s.serverUrl,m[1]);s.serverUrl=''}
+const tk=(s.token||'').match(/^(gsk_[\w-]+|sk-[\w-]+|AIza[\w-]{20,})$/);if(tk){take(urlForKey(tk[1]),tk[1]);s.token=''}
+if(moved){save();setTimeout(()=>toast('Cerveau IA configuré ✓',4000),600)}})();
+function safeData(){const x=JSON.parse(JSON.stringify(data));delete x.settings.token;(x.brains||[]).forEach(b=>delete b.key);return x}
+const brainsOn=()=>data.brains.some(b=>b.on&&b.key);
+async function bcall(b,path,body){const h={Authorization:'Bearer '+b.key};if(body)h['Content-Type']='application/json';
+const r=await tfetch(b.url+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined},60000);let j={},bad=false;try{j=await r.json()}catch{bad=true}
+if(!r.ok)throw Error(r.status===401||r.status===403?'clé API refusée':r.status===429?'limite ou quota atteint':r.status===404?'adresse ou modèle introuvable ('+(b.model||'?')+')':(j.error&&j.error.message?String(j.error.message).slice(0,140):'erreur '+r.status));if(bad)throw Error('réponse inattendue du service : vérifie l’adresse de l’API');return j}
+const bmodels=async b=>((await bcall(b,'/models')).data||[]).map(m=>String(m.id||m.name||'').replace(/^models\//,'')).filter(id=>id&&!/whisper|tts|guard|embed|orpheus|playai|dall|image|moderation|transcri|audio|realtime/i.test(id)).sort();
+const pickModel=ms=>{for(const re of[/llama-3\.3-70b/,/gpt-oss-120b/,/gemini-[\d.]+-flash$/,/mistral-large/,/gpt-4o$/,/llama-3\.1-70b/,/qwen/,/llama/])for(const m of ms)if(re.test(m))return m;return ms[0]||''};
+async function bchat(b,prompt,useHist,q){if(!b.model){b.model=pickModel(await bmodels(b));save()}
+const hist=(useHist?data.chat.slice(-13,-1):[]).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text})),mem=ctxMem(12,q);
+const j=await bcall(b,'/chat/completions',{model:b.model,messages:[{role:'system',content:sysFull()+(mem?'\n\nMÉMOIRE DU PROPRIÉTAIRE :\n'+mem:'')},...hist,{role:'user',content:prompt}],temperature:0.6});
+const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(!t||!t.trim())throw Error('réponse vide');return t.replace(/<think>[\s\S]*?<\/think>/g,'').trim()}
+function pickBrains(prompt,q){const on=data.brains.filter(b=>b.on&&b.key),dom=WarrenBrain.last||'',len=(q||prompt||'').length;
+const want=/informatique/.test(dom)?'code':(len>400||/mathématiques|sciences|santé|électro|psychologie/.test(dom))?'puissant':len<80?'rapide':'general';
+const rank=b=>b.role===want?0:b.role==='general'?1:2;return on.map((b,i)=>({b,i})).sort((x,y)=>rank(x.b)-rank(y.b)||x.i-y.i).map(x=>x.b)}
+const hard=()=>/mathématiques|sciences|santé|électro|informatique|psychologie/.test(WarrenBrain.last||'');
+function wantCollective(list,useHist,q){const m=data.settings.collective||'auto';return useHist&&list.length>=2&&m!=='never'&&(m==='always'||(q||'').length>=80||hard())}
+async function collectiveChat(list,prompt,useHist,q){const res=await Promise.all(list.map(b=>bchat(b,prompt,useHist,q).then(t=>({b,t}),e=>({b,e:e.message})))),ok=res.filter(x=>x.t),bad=res.filter(x=>x.e);
+if(!ok.length)throw Error('Tous les cerveaux ont échoué — '+bad.map(x=>x.b.name+' : '+x.e).join(' ; '));
+if(ok.length===1){WarrenBrain.brainUsed=ok[0].b.name+' (seul disponible)';return ok[0].t}
+const judge=ok.find(x=>x.b.role==='puissant')||ok.find(x=>x.b.role==='general')||ok[0];
+try{const t=await bchat(judge.b,'Tu es le juge de WARREN. Plusieurs cerveaux IA ont répondu à la même demande.\n\nDEMANDE ET CONTEXTE :\n'+prompt+'\n\n'+ok.map((x,i)=>'RÉPONSE '+(i+1)+' ('+x.b.name+') :\n'+x.t).join('\n\n')+'\n\nRédige la meilleure réponse finale : garde ce que plusieurs réponses confirment, corrige les erreurs, signale les désaccords ou incertitudes, sans citer les numéros de réponses. Réponds dans la langue de la demande.',false,q);
+WarrenBrain.brainUsed='🤝 '+ok.length+' cerveaux';return t}catch(e){WarrenBrain.brainUsed=judge.b.name+' (synthèse indisponible)';return judge.t}}
+async function brainChat(prompt,useHist=true,q=prompt){const list=pickBrains(prompt,q),errs=[];if(wantCollective(list,useHist,q))return collectiveChat(list,prompt,useHist,q);for(const b of list){try{const r=await bchat(b,prompt,useHist,q);WarrenBrain.brainUsed=b.name+(errs.length?' (secours)':'');return r}catch(e){errs.push(b.name+' : '+e.message)}}
+throw Error(list.length?'Tous les cerveaux ont échoué — '+errs.join(' ; '):'Aucun cerveau actif.')}
+function drawBrains(){$('#bMode').value=data.settings.collective||'auto';$('#brainList').innerHTML=data.brains.map(b=>`<div class="item"><b>${esc(b.name)}</b> <span class="tag">${esc(ROLES[b.role]||b.role)}</span><br><small>${esc(b.model||'modèle automatique')} · ${esc(hostOf(b.url))}</small><br><label class="chk"><input type="checkbox" data-bon="${b.id}" ${b.on?'checked':''}> Actif</label> <button data-btest="${b.id}">Tester</button> <button data-bdel="${b.id}">Retirer</button></div>`).join('')||'<p class="muted">Aucun cerveau configuré.</p>'}
+$('#bMode').onchange=e=>{data.settings.collective=e.target.value;save()};
+$('#bPreset').onchange=e=>{const [u]=e.target.value.split('|');if(u)$('#bUrl').value=u};
+$('#bAdd').onclick=async()=>{const info=$('#bInfo');let raw=$('#bUrl').value,key=$('#bKey').value.trim();const km=raw.match(KEYRE);if(km)key=km[1];const url=cleanDirect(raw)||(key?urlForKey(key):'');
+if(!url||!key){info.textContent='Renseigne l’adresse de l’API et la clé (ou choisis un service).';return}
+if(data.brains.some(b=>b.key===key&&cleanDirect(b.url)===url)){info.textContent='Ce cerveau existe déjà.';return}
+const b={id:newId(),name:$('#bPreset').value?$('#bPreset').value.split('|')[1].replace('Autre',brainName(url)):brainName(url),url,key,model:$('#bModel').value.trim(),role:$('#bRole').value,on:true};info.textContent='Test en cours…';
+try{if(!b.model||false)b.model=pickModel(await bmodels(b));const r=await bchat(b,'Réponds uniquement par : OK',false,'');data.brains.push(b);save();drawBrains();drawStatus();$('#bKey').value='';$('#bUrl').value='';$('#bModel').value='';$('#bPreset').value='';info.textContent='✅ '+b.name+' ajouté · modèle '+b.model+' · réponse : '+r.slice(0,40)}catch(e){info.textContent='❌ '+e.message}};
+$('#brainList').onclick=async e=>{const d=e.target.dataset;if(d.bdel&&confirm('Retirer ce cerveau ?')){data.brains=data.brains.filter(b=>b.id!==d.bdel);save();drawBrains();drawStatus()}
+else if(d.btest){const b=data.brains.find(x=>x.id===d.btest),info=$('#bInfo');info.textContent='Test de '+b.name+'…';try{const r=await bchat(b,'Réponds uniquement par : OK',false,'');info.textContent='✅ '+b.name+' répond : '+r.slice(0,40)}catch(er){info.textContent='❌ '+b.name+' : '+er.message}}};
+$('#brainList').onchange=e=>{const id=e.target.dataset.bon;if(!id)return;const b=data.brains.find(x=>x.id===id);if(b){b.on=e.target.checked;save();drawStatus()}};
+{const _ds=drawStatus;drawStatus=async()=>{await _ds();if(brainsOn()){$('#deviceStatus').textContent+='\nCerveaux IA : '+data.brains.filter(b=>b.on&&b.key).map(b=>b.name+(b.model?' ('+b.model+')':'')).join(', ');const n=data.brains.filter(b=>b.on&&b.key).length;$('#connection').textContent=n>1?n+' cerveaux IA':'Cerveau IA';$('#connection').className='status good'}}}
+// ---- WARREN LIVE : interprète vocal bidirectionnel ----
+const LIVE_LANG_NAME={'en-US':'anglais','de-DE':'allemand','es-ES':'espagnol','fr-FR':'français','it-IT':'italien','pt-PT':'portugais'};
+let liveOn=false,liveRec=null,liveSide='other',liveBusy=false,liveTurn=0;
+function liveState(t){$('#liveState').textContent=t}
+function liveSpeak(text,lang,done){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang=lang;
+    const vv=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));
+    if(vv.length){const masculine=vv.find(v=>/male|mascul|david|mark|daniel|thomas/i.test(v.name));u.voice=masculine||vv[0]}
+    u.rate=data.settings.vrate||.95;u.pitch=data.settings.vpitch||.82;
+    u.onend=()=>done&&done();u.onerror=()=>done&&done();speechSynthesis.speak(u);
+  }catch(e){liveState('Synthèse vocale indisponible : '+e.message);done&&done()}
+}
+function liveMakeRecognition(lang){
+  if(!SRC)throw Error('Reconnaissance vocale non disponible dans ce navigateur. Essaie Chrome.');
+  if(!window.isSecureContext)throw Error('Le microphone exige HTTPS ou localhost.');
+  const r=new SRC();r.lang=lang;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  let finalText='',interim='',failed=false;
+  r.onresult=e=>{interim='';for(let i=e.resultIndex;i<e.results.length;i++){const phrase=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=phrase+' ';else interim+=phrase}
+    const shown=(finalText+interim).trim();
+    if(liveSide==='other')$('#liveOriginal').textContent=shown||'…';else $('#liveMyWords').textContent=shown||'…';
+  };
+  r.onerror=e=>{failed=true;liveRec=null;if(liveOn){liveState('Erreur micro : '+e.error+'. Vérifie l’autorisation du microphone et la connexion.')}};
+  r.onend=()=>{liveRec=null;if(!liveOn||failed)return;const spoken=finalText.trim();if(!spoken){liveState('Je n’ai pas compris. Relance l’écoute.');return}liveTranslate(spoken,liveSide)};
+  return r;
+}
+function liveHear(side){
+  if(!liveOn||liveBusy)return;
+  try{
+    if(liveRec){try{liveRec.abort()}catch{}liveRec=null}
+    liveSide=side;
+    const target=$('#liveTarget').value;
+    const lang=side==='other'?target:'fr-FR';
+    liveState(side==='other'?'J’écoute la personne ('+(LIVE_LANG_NAME[target]||target)+')…':'Je t’écoute en français…');
+    liveRec=liveMakeRecognition(lang);liveRec.start();
+  }catch(e){liveState(e.message)}
+}
+async function liveTranslate(spoken,side){
+  if(liveBusy)return;liveBusy=true;const target=$('#liveTarget').value;
+  const to=side==='other'?'français':(LIVE_LANG_NAME[target]||'anglais');
+  const slot=side==='other'?'#liveFrench':'#liveForeign';
+  liveState('Traduction vers '+to+'…');
+  try{
+    const prompt='Tu es un interprète humain professionnel. Traduis fidèlement le texte ci-dessous vers '+to+'. Garde le sens, le ton et les noms propres. Ne réponds qu’avec la traduction, sans commentaire.\n\nTexte : '+spoken;
+    const translated=String(await liveTr(prompt,spoken,side,target)).trim();
+    if(!translated)throw Error('La traduction est vide.');
+    $(slot).textContent=translated;
+    liveState(side==='other'?'Traduction prête : WARREN te la prononce.':'Traduction prête : WARREN la prononce pour ton interlocuteur.');
+    const outputLang=side==='other'?'fr-FR':target;
+    liveSpeak(translated,outputLang,()=>{
+      liveBusy=false;
+      if(!liveOn)return;
+      if($('#liveMode').value==='turns'){
+        if(side==='other'){liveState('À toi de répondre en français.');liveHear('me')}
+        else{liveState('À la personne de répondre.');liveHear('other')}
+      }else liveState('Traduction terminée. Choisis qui écouter ensuite.');
+    });
+  }catch(e){liveBusy=false;liveState('Traduction impossible : '+e.message+'. Vérifie la connexion et le cerveau IA.')}
+}
+$('#liveStart').onclick=()=>{
+  if(!SRC){liveState('Ce navigateur ne fournit pas la reconnaissance vocale. Essaie Chrome.');return}
+  if(!window.isSecureContext){liveState('Le micro exige une page HTTPS ou localhost.');return}
+  if(!brainsOn()&&!data.settings.serverUrl&&!window.claude){liveState('Aucun cerveau IA connecté. Configure Groq ou le serveur WARREN avant la traduction vocale.');return}
+  liveOn=true;liveTurn=0;$('#liveOriginal').textContent='—';$('#liveFrench').textContent='—';$('#liveMyWords').textContent='—';$('#liveForeign').textContent='—';
+  liveState('Interprète activé. La personne parle en premier.');liveHear('other');
+};
+$('#liveStop').onclick=()=>{liveOn=false;liveBusy=false;try{liveRec&&liveRec.abort()}catch{}liveRec=null;try{speechSynthesis.cancel()}catch{}liveState('Interprète arrêté.')};
+$('#liveListenOther').onclick=()=>{if(!liveOn){liveOn=true}liveHear('other')};
+$('#liveListenMe').onclick=()=>{if(!liveOn){liveOn=true}liveHear('me')};
+$('#liveTarget').onchange=()=>{if(liveOn){try{liveRec&&liveRec.abort()}catch{}liveRec=null;liveHear('other')}};
+
+const KB=[
+['psy-biais','Psychologie','Biais cognitifs courants','biais cognitif confirmation ancrage disponibilité attribution perte rétrospectif jugement',`Raccourcis mentaux qui faussent le jugement.
+• Confirmation : on retient ce qui conforte nos idées.
+• Ancrage : le premier chiffre vu influence l’estimation.
+• Disponibilité : on surestime ce qui vient facilement à l’esprit.
+• Aversion à la perte : une perte pèse plus qu’un gain équivalent.
+• Attribution fondamentale : on explique le comportement d’autrui par sa personnalité plutôt que par la situation.
+• Rétrospectif : « je le savais depuis le début ».
+Antidotes : chercher l’avis contraire, attendre avant de décider, s’appuyer sur des données.`],
+['psy-bigfive','Psychologie','Big Five (traits de personnalité)','personnalité big five ocean traits mbti ouverture conscience extraversion agréabilité neuroticisme',`Modèle de personnalité le mieux validé par la recherche : ouverture, conscience (rigueur), extraversion, agréabilité, neuroticisme (sensibilité émotionnelle). Ce sont des dimensions continues, pas des types. Les traits sont relativement stables mais évoluent un peu avec l’âge. Le MBTI est très populaire mais jugé peu fiable scientifiquement.`],
+['psy-attachement','Psychologie','Styles d’attachement','attachement bowlby ainsworth sécure anxieux évitant désorganisé relation couple enfance',`Issus des travaux de Bowlby et Ainsworth. Styles décrits chez l’adulte : sécure (à l’aise avec l’intimité et l’autonomie), anxieux (peur de l’abandon, besoin de réassurance), évitant (inconfort avec la proximité), désorganisé (mélange des deux, souvent lié à des expériences difficiles). Ce sont des tendances, pas des étiquettes : elles peuvent évoluer grâce à des relations sécurisantes ou un accompagnement.`],
+['psy-maslow','Psychologie','Pyramide de Maslow','maslow besoins motivation pyramide accomplissement',`Besoins physiologiques, sécurité, appartenance, estime, accomplissement de soi. Utile comme repère, mais la recherche montre que les besoins ne s’ordonnent pas strictement : on peut poursuivre plusieurs besoins à la fois.`],
+['psy-tcc','Psychologie','Thérapie cognitivo-comportementale (TCC)','tcc thérapie cognitive comportementale pensées émotions restructuration exposition anxiété dépression',`Lien situation → pensée → émotion → comportement. Principes : repérer les pensées automatiques, les questionner (preuves pour et contre), tester de nouveaux comportements, s’exposer progressivement à ce qu’on évite. Efficace dans de nombreux troubles anxieux et dépressifs ; à pratiquer avec un professionnel formé dès que les difficultés sont importantes.`],
+['psy-distorsions','Psychologie','Distorsions cognitives (Beck)','distorsion cognitive catastrophisme tout ou rien lecture pensée généralisation raisonnement émotionnel',`Pensées déformées fréquentes : catastrophisme, tout-ou-rien, généralisation excessive, lecture de pensée, raisonnement émotionnel (« je le ressens donc c’est vrai »), personnalisation. Exercice : écrire la pensée, noter les preuves pour et contre, formuler une version plus nuancée.`],
+['psy-stress','Psychologie','Stress et apaisement rapide','stress anxiété respiration ancrage panique calme angoisse',`• Respiration lente : inspirer 4 secondes, expirer 6 secondes, pendant 3 à 5 minutes (l’expiration longue aide à se calmer).
+• Ancrage 5-4-3-2-1 : nommer 5 choses vues, 4 touchées, 3 entendues, 2 senties, 1 goûtée.
+• Bouger, marcher, boire de l’eau.
+Si l’anxiété est intense ou dure plusieurs semaines, en parler à un médecin ou à un psychologue.`],
+['psy-sommeil','Psychologie','Sommeil et régularité','sommeil insomnie dormir fatigue endormissement',`Aides reconnues : horaires réguliers, lumière du jour le matin, chambre fraîche et sombre, limiter caféine et écrans en soirée, ne pas rester éveillé longtemps au lit. Pour une insomnie persistante, la thérapie cognitivo-comportementale de l’insomnie est le traitement de première intention : en parler à un médecin.`],
+['psy-alerte','Psychologie','Signes d’alerte et aide','dépression anxiété alerte aide urgence suicide 3114 112 détresse idées noires',`À prendre au sérieux : humeur très basse ou perte d’intérêt pendant plus de 2 semaines, troubles du sommeil ou de l’appétit, isolement, idées noires. WARREN ne pose pas de diagnostic : en parler à un médecin ou à un psychologue. En danger immédiat : 112. En France, le 3114 (prévention du suicide) répond 24 h/24.`],
+['psy-ecoute','Psychologie','Écoute active et communication non violente','écoute active communication non violente cnv reformulation empathie rosenberg',`Écoute active : écouter sans interrompre, reformuler, poser des questions ouvertes, accueillir l’émotion avant de conseiller. Communication non violente (Rosenberg) : observation (les faits), sentiment, besoin, demande concrète.
+Exemple : « Quand tu arrives en retard, je m’inquiète car j’ai besoin de pouvoir compter sur toi ; peux-tu me prévenir ? »`],
+['psy-conflit','Psychologie','Conflits et couple (Gottman)','conflit couple dispute gottman critique mépris défensive évitement communication',`Gottman décrit quatre comportements qui abîment la relation : la critique, le mépris, l’attitude défensive et le retrait (se fermer). Antidotes : plainte précise sans attaquer la personne, expression d’appréciation, prise de responsabilité, pause d’au moins 20 minutes quand l’émotion déborde, puis reprise de la discussion. Séparer la personne du problème.`],
+['psy-defenses','Psychologie','Mécanismes de défense','défense freud déni projection refoulement rationalisation sublimation inconscient psychanalyse',`Concept issu de la psychanalyse (Freud, Anna Freud) : déni, refoulement, projection, rationalisation, déplacement, sublimation. Utile pour décrire des réactions courantes, mais le statut scientifique de ces notions est discuté : à présenter comme des grilles de lecture, pas comme des faits prouvés.`],
+['psy-developpement','Psychologie','Développement : Piaget et Erikson','développement enfant piaget erikson stades adolescence',`Piaget : stades sensori-moteur, préopératoire, opératoire concret, opératoire formel. Erikson : huit crises psychosociales tout au long de la vie (confiance, autonomie, initiative, application, identité, intimité, générativité, intégrité). Ce sont des repères : le rythme varie beaucoup d’une personne à l’autre.`],
+['psy-motivation','Psychologie','Motivation et habitudes','motivation habitude objectif procrastination autodétermination deci ryan intention',`Théorie de l’autodétermination (Deci et Ryan) : on se motive durablement avec autonomie, sentiment de compétence et lien aux autres. Outils : objectifs précis, étapes minuscules, « intentions d’implémentation » (si X arrive, alors je fais Y), environnement facilitant, récompense immédiate. La procrastination est souvent un problème de gestion d’émotion plus que de paresse.`],
+['psy-deuil','Psychologie','Deuil','deuil perte chagrin kübler-ross décès',`Le deuil n’est pas une suite d’étapes obligatoires : les « 5 étapes » de Kübler-Ross décrivent des réactions possibles, pas un parcours linéaire. Les modèles actuels parlent d’un va-et-vient entre affronter la perte et reprendre le quotidien. Il n’y a pas de durée normale unique. Chercher du soutien si la souffrance empêche de fonctionner durablement.`],
+['psy-ethique','Psychologie','Limites de WARREN en psychologie','limites éthique confidentialité thérapie diagnostic psychologue',`WARREN apporte des informations générales et une écoute : il ne remplace ni psychologue, ni psychiatre, ni médecin. Il ne pose pas de diagnostic et ne conseille aucun médicament. Les notes d’humeur restent sur l’appareil. En cas de danger, contacter les secours.`],
+['hum-conformite','Comportement humain','Conformité et pression du groupe (Asch)','conformité asch groupe pression sociale majorité suivre les autres',`Dans les expériences d’Asch (années 1950), environ un tiers des réponses suivaient une majorité unanime qui se trompait clairement, même sur une tâche facile. Un seul allié qui dit la vérité réduit fortement cette conformité. Leçon : la pression sociale agit même sans ordre ; garder un allié et donner son avis en premier aide à résister.`],
+['hum-obeissance','Comportement humain','Obéissance à l’autorité (Milgram)','obéissance autorité milgram soumission ordre',`Dans les expériences de Milgram (années 1960), une majorité de participants (environ deux tiers dans la version de base) a administré ce qu’ils croyaient être des chocs maximaux sous l’autorité d’un expérimentateur. Les résultats varient beaucoup selon le contexte et la méthode a été critiquée sur le plan éthique et scientifique. Leçon : la situation pèse lourd ; on peut apprendre à refuser une demande illégitime.`],
+['hum-spectateur','Comportement humain','Effet spectateur','effet spectateur témoin diffusion responsabilité aide urgence darley latané',`Plus il y a de témoins, moins chacun se sent responsable d’agir (diffusion de la responsabilité), et chacun regarde les autres pour savoir si c’est grave. En urgence évidente, les gens aident pourtant souvent. Pour obtenir de l’aide : désigner une personne précise (« Vous, en veste rouge, appelez le 112 ») et dire exactement quoi faire.`],
+['hum-dissonance','Comportement humain','Dissonance cognitive','dissonance cognitive festinger incohérence justification contradiction',`Théorie de Festinger : une tension désagréable apparaît quand nos actes contredisent nos croyances (fumer en sachant que c’est nocif). On la réduit en changeant d’acte, en changeant de croyance ou en se justifiant (« une fois, ça ne compte pas »). Utile pour comprendre pourquoi on défend ses choix passés et pourquoi changer demande d’accepter cet inconfort.`],
+['hum-influence','Comportement humain','Principes d’influence (Cialdini)','influence persuasion cialdini réciprocité rareté autorité preuve sociale engagement sympathie manipulation vente',`Six leviers décrits par Cialdini : réciprocité, engagement et cohérence, preuve sociale (faire comme les autres), sympathie, autorité, rareté. Ils servent à convaincre honnêtement mais aussi à manipuler. Réflexe de défense : se demander « déciderais-je pareil sans cette pression ? » et se donner un délai avant d’accepter.`],
+['hum-emprise','Comportement humain','Manipulation, emprise et gaslighting','manipulation emprise gaslighting contrôle isolement culpabilisation violence conjugale 3919 harcèlement',`Signaux d’alerte : isolement progressif, dévalorisation, culpabilisation permanente, contrôle (téléphone, argent, déplacements), alternance de gentillesse et de colère, et gaslighting (nier la réalité pour faire douter la personne de sa mémoire ou de son jugement). Ce qui aide : noter les faits, garder des liens avec des proches, en parler à un professionnel ou une association. En danger : 17 ou 112 ; en France, le 3919 pour les violences conjugales.`],
+['hum-ie','Comportement humain','Intelligence émotionnelle et régulation','intelligence émotionnelle émotions régulation réévaluation nommer colère',`Percevoir, comprendre, exprimer et réguler ses émotions. Pratiques soutenues par la recherche : nommer précisément l’émotion (« je suis déçu et inquiet ») apaise ; la réévaluation (regarder la situation autrement) est en général plus efficace que la suppression forcée ; faire une pause avant de répondre, bouger, dormir assez. La mesure de l’intelligence émotionnelle reste débattue, mais ces habiletés s’entraînent.`],
+['hum-nonverbal','Comportement humain','Communication non verbale','non verbal langage corporel mehrabian regard posture ton voix gestes',`Le ton de voix, le regard, la posture et les expressions complètent les mots. Le célèbre « 93 % de la communication est non verbale » est un mythe : il vient d’expériences de Mehrabian sur des messages émotionnels contradictoires. Un geste seul ne prouve rien : on l’interprète avec le contexte et la personne, en vérifiant par une question.`],
+['hum-apprentissage','Comportement humain','Conditionnement et habitudes','conditionnement pavlov skinner renforcement récompense habitude addiction notifications écrans',`Conditionnement classique (Pavlov) : une association apprise déclenche une réaction (le son d’une notification donne envie de regarder). Conditionnement opérant (Skinner) : un comportement récompensé se répète. Les récompenses imprévisibles (renforcement variable) rendent les habitudes très tenaces, comme dans les jeux d’argent ou les flux sans fin. Pour changer : récompense immédiate, ajouter de la friction aux mauvaises habitudes.`],
+['hum-memoire','Comportement humain','Mémoire et oubli','mémoire oubli ebbinghaus faux souvenirs loftus témoignage révision',`On oublie vite sans révision (courbe d’Ebbinghaus) ; la répétition espacée et le fait de se tester fixent mieux. La mémoire est reconstructive : on peut se rappeler avec assurance des détails faux, et des questions suggestives créent de faux souvenirs (Loftus). Un témoignage sincère n’est donc pas forcément exact.`],
+['hum-groupe','Comportement humain','Dynamique de groupe','groupe équipe tuckman pensée de groupe janis paresse sociale leadership collectif',`Tuckman : une équipe passe par formation, tempête, normalisation, performance. Risques : pensée de groupe (on évite la contradiction pour garder l’harmonie) et paresse sociale (on se relâche quand l’effort individuel n’est pas visible). Remèdes : donner un rôle à chacun, inviter les désaccords, désigner un avocat du diable, rendre les contributions visibles.`],
+['hum-estime','Comportement humain','Estime de soi et auto-compassion','estime de soi confiance auto-compassion neff comparaison réseaux sociaux',`Une estime de soi solide se construit surtout par des actes et des compétences, plus que par des phrases positives répétées. L’auto-compassion (Neff) consiste à se traiter comme on traiterait un ami : reconnaître la difficulté, ne pas se juger durement, se rappeler que l’erreur est humaine. Elle est associée à plus de résilience que l’autocritique. Se comparer en ligne fausse l’image de soi.`],
+['hum-resilience','Comportement humain','Résilience et lien social','résilience solitude lien social soutien épreuve isolement',`La résilience n’est pas un trait fixe : elle se nourrit de liens de soutien, d’un sens donné à l’épreuve, d’un sentiment de pouvoir agir et d’habitudes de santé (sommeil, mouvement). La solitude durable pèse sur la santé : la qualité des relations compte plus que leur nombre, et de petits contacts réguliers aident.`],
+['hum-adolescence','Comportement humain','Adolescence','adolescent adolescence cerveau pairs risque parent autonomie',`Le cerveau, surtout les zones de contrôle et de planification, continue de mûrir jusqu’au milieu de la vingtaine ; la sensibilité au regard des pairs et à la récompense est forte. Ce qui aide : garder le dialogue, des règles claires et cohérentes expliquées, de l’autonomie progressive, de l’écoute avant la leçon. Des changements brutaux et durables de comportement ou d’humeur justifient d’en parler à un professionnel.`],
+['hum-empathie','Comportement humain','Empathie et théorie de l’esprit','empathie compassion théorie esprit perspective fatigue comprendre les autres',`Empathie cognitive : comprendre ce que l’autre pense ou ressent. Empathie affective : ressentir avec lui. L’empathie n’est pas l’approbation. Prendre la perspective de l’autre aide à résoudre les conflits, mais une empathie intense et prolongée peut épuiser (fatigue de compassion) ; la compassion, qui ajoute le souhait d’aider, protège mieux.`],
+['hum-mensonge','Comportement humain','Détecter un mensonge','mensonge détecter tromperie indices nonverbal vérité menteur',`Les gens détectent le mensonge à peine mieux que le hasard (environ 54 % de bonnes réponses dans les synthèses de recherche). Le regard fuyant ou l’agitation ne sont pas des indices fiables. Plus utile : vérifier les faits, demander des détails, repérer les incohérences. Ne jamais accuser sur une simple impression.`],
+['hum-decision','Comportement humain','Décider : pensée rapide et lente','décision kahneman système heuristique intuition réflexion choisir',`Kahneman distingue une pensée rapide, intuitive et automatique, et une pensée lente, délibérée et coûteuse. L’intuition est fiable dans les domaines bien connus avec retour d’expérience, beaucoup moins dans l’incertain. Pour une décision importante : ralentir, lister options et critères, demander un avis extérieur, dormir dessus. Certaines démonstrations d’amorçage citées autrefois n’ont pas été reproduites.`],
+['lang-base','Langues','Formules de base','bonjour merci politesse formules salut basique voyage voyage phrases',`Bonjour / Merci / S’il vous plaît / Excusez-moi / Je ne comprends pas / Pouvez-vous répéter ? / Parlez-vous français ?
+Anglais : Hello / Thank you / Please / Excuse me / I don’t understand / Could you repeat that? / Do you speak French?
+Allemand : Guten Tag / Danke / Bitte / Entschuldigung / Ich verstehe nicht / Können Sie das wiederholen? / Sprechen Sie Französisch?
+Espagnol : Buenos días / Gracias / Por favor / Disculpe / No entiendo / ¿Puede repetir? / ¿Habla francés?
+Italien : Buongiorno / Grazie / Per favore / Mi scusi / Non capisco / Può ripetere? / Parla francese?
+Portugais : Bom dia / Obrigado (ou Obrigada) / Por favor / Desculpe / Não percebo / Pode repetir? / Fala francês?`],
+['lang-registre','Langues','Tutoiement et politesse','tu vous tutoiement vouvoiement politesse registre formel',`Français : tu / vous. Allemand : du / Sie. Espagnol : tú / usted. Italien : tu / Lei. Portugais : tu / você / o senhor, a senhora (usages variables). Anglais : un seul « you », la politesse passe par le ton et les formules (please, would you…). Dans le doute avec un inconnu : forme polie.`],
+['lang-fauxamis','Langues','Faux amis','faux amis anglais espagnol allemand actually library bibliothèque',`Anglais : actually = en fait (pas « actuellement »), library = bibliothèque (pas librairie), sensible = raisonnable, eventually = finalement, to attend = assister à.
+Espagnol : embarazada = enceinte, exquisito = délicieux.
+Allemand : Gift = poison, bekommen = recevoir (pas devenir), Chef = patron.`],
+['lang-structure','Langues','Structure des phrases','ordre mots grammaire verbe adjectif allemand anglais syntaxe',`Allemand : verbe en deuxième position dans la principale, à la fin dans la subordonnée ; trois genres et quatre cas. Anglais : ordre sujet-verbe-complément fixe, adjectif avant le nom, pas de genre grammatical. Espagnol, italien, portugais : l’adjectif suit souvent le nom, le sujet peut être omis car le verbe porte la personne.`],
+['lang-prononciation','Langues','Pièges de prononciation','prononciation accent espagnol allemand anglais portugais italien',`Espagnol : h muet, j = son rauque [x]. Allemand : ch (ich/ach), ü et ö, z = « ts », w = « v ». Italien : consonnes doubles à bien appuyer (pala / palla). Portugais : voyelles nasales (ão), sons très réduits au Portugal. Anglais : orthographe irrégulière, apprendre l’accent tonique de chaque mot.`],
+['lang-apprendre','Langues','Apprendre une langue efficacement','apprendre langue méthode révision cecrl niveau vocabulaire progresser',`• Un peu chaque jour (15 à 30 minutes) vaut mieux qu’un long effort par semaine.
+• Répétition espacée pour le vocabulaire, écoute de contenus compréhensibles, parler dès le début.
+• Niveaux CECRL : A1 débutant, A2 élémentaire, B1 intermédiaire (se débrouiller), B2 avancé (autonome), C1 expert, C2 maîtrise.`],
+['lang-traduction','Langues','Traduire et interpréter','traduction traduire interprète idiomes expressions dates nombres culturel',`Traduire le sens et le ton, pas mot à mot : « il pleut des cordes » = « it’s raining cats and dogs ». Attention aux formats : dates (JJ/MM en France, MM/JJ aux États-Unis), séparateur décimal (virgule ou point), heures (24 h ou AM/PM). Avec l’interprète vocal : phrases courtes, une idée à la fois, pause après chaque phrase.`],
+['lang-arabe-chinois','Langues','Arabe et chinois : repères','arabe chinois mandarin tons pinyin écriture dialecte caractères',`Arabe : écrit de droite à gauche, voyelles brèves généralement non écrites ; l’arabe standard moderne (écrit, médias) diffère des dialectes parlés. Chinois mandarin : quatre tons plus un ton neutre, le pinyin note la prononciation, les caractères portent le sens ; une même syllabe avec un autre ton change le mot.`]
+];
+function kbFind(m,n=2,min=1){const q=toks(m).filter(w=>w.length>3);if(!q.length)return[];return KB.map(f=>{const k=toks(f[3]+' '+f[2]);let h=0;for(const w of q)if(k.some(x=>x===w||(x.length>4&&w.length>4&&x.slice(0,5)===w.slice(0,5))))h++;return{f,h}}).filter(x=>x.h>=min).sort((a,b)=>b.h-a.h).slice(0,n).map(x=>x.f)}
+function kbFacts(m){const min=/psychologie|langues|relations/.test(WarrenBrain.last||'')?1:2,L=kbFind(m,2,min);return L.length?'\n\nCONNAISSANCES DE RÉFÉRENCE (utilise-les si elles sont pertinentes, sans les présenter comme un avis médical) :\n'+L.map(f=>'- '+f[2]+' : '+f[4].replace(/\s+/g,' ').slice(0,600)).join('\n'):''}
+function drawKB(){const q=norm($('#kbSearch').value),c=$('#kbCat').value;$('#kbList').innerHTML=KB.filter(f=>(!c||f[1]===c)&&(!q||norm(f[2]+' '+f[3]+' '+f[4]).includes(q))).map(f=>`<details class="item"><summary><b>${esc(f[2])}</b> <span class="tag">${esc(f[1])}</span></summary><div class="kbtxt">${esc(f[4])}</div><button data-ask="${f[0]}">Demander à WARREN</button></details>`).join('')||'<p class="muted">Aucune fiche.</p>'}
+$('#kbSearch').oninput=drawKB;$('#kbCat').onchange=drawKB;
+$('#kbList').onclick=e=>{const id=e.target.dataset.ask;if(!id)return;const f=KB.find(x=>x[0]===id);tab('chat');$('#prompt').value='Explique-moi en détail : '+f[2]+'. Donne des exemples concrets.';$('#send').click()};
+ICO.kb='📚';document.querySelectorAll('#nav button').forEach(b=>b.dataset.i=ICO[b.dataset.tab]||'•');
+LIVE.kb=()=>KB.filter(f=>f[1]==='Psychologie').length+' fiches de psychologie · '+KB.filter(f=>f[1]==='Comportement humain').length+' sur le comportement humain · '+KB.filter(f=>f[1]==='Langues').length+' de langues';
+$('#modules').insertAdjacentHTML('beforeend','<div class="item"><b>WARREN SAVOIRS</b> <span class="tag">🟡</span><br><small>Fiches de référence en psychologie, comportement humain et langues, consultables hors ligne et utilisées par WARREN pour mieux répondre. Informations générales, sans valeur de diagnostic ni de cours.</small><br><button data-go="kb">Ouvrir les savoirs</button></div>');
+
+// ---- IA hors ligne : niveau 1 (sans téléchargement) + niveau 2 (modèles embarqués) ----
+const PB=`bonjour|hello|guten Tag|hola|buongiorno|olá
+merci|thank you|danke|gracias|grazie|obrigado
+merci beaucoup|thank you very much|vielen Dank|muchas gracias|grazie mille|muito obrigado
+s'il vous plaît|please|bitte|por favor|per favore|por favor
+de rien|you're welcome|gern geschehen|de nada|prego|de nada
+oui|yes|ja|sí|sì|sim
+non|no|nein|no|no|não
+excusez-moi|excuse me|Entschuldigung|disculpe|mi scusi|desculpe
+je suis désolé|I'm sorry|es tut mir leid|lo siento|mi dispiace|sinto muito
+au revoir|goodbye|auf Wiedersehen|adiós|arrivederci|adeus
+à bientôt|see you soon|bis bald|hasta pronto|a presto|até breve
+bonne nuit|good night|gute Nacht|buenas noches|buonanotte|boa noite
+bonne journée|have a nice day|schönen Tag noch|que tenga un buen día|buona giornata|tenha um bom dia
+comment allez-vous ?|how are you?|wie geht es Ihnen?|¿cómo está?|come sta?|como está?
+comment ça va ?|how's it going?|wie geht's?|¿qué tal?|come va?|tudo bem?
+je vais bien|I'm fine|mir geht es gut|estoy bien|sto bene|estou bem
+je m'appelle|my name is|ich heiße|me llamo|mi chiamo|chamo-me
+enchanté|nice to meet you|freut mich|encantado|piacere|prazer
+je ne comprends pas|I don't understand|ich verstehe nicht|no entiendo|non capisco|não percebo
+pouvez-vous répéter ?|could you repeat that?|können Sie das wiederholen?|¿puede repetir?|può ripetere?|pode repetir?
+parlez-vous français ?|do you speak French?|sprechen Sie Französisch?|¿habla francés?|parla francese?|fala francês?
+parlez-vous anglais ?|do you speak English?|sprechen Sie Englisch?|¿habla inglés?|parla inglese?|fala inglês?
+où sont les toilettes ?|where is the restroom?|wo ist die Toilette?|¿dónde está el baño?|dov'è il bagno?|onde é a casa de banho?
+combien ça coûte ?|how much is it?|wie viel kostet das?|¿cuánto cuesta?|quanto costa?|quanto custa?
+l'addition, s'il vous plaît|the bill, please|die Rechnung, bitte|la cuenta, por favor|il conto, per favore|a conta, por favor
+je voudrais un café|I would like a coffee|ich hätte gern einen Kaffee|quisiera un café|vorrei un caffè|queria um café
+de l'eau, s'il vous plaît|water, please|Wasser, bitte|agua, por favor|acqua, per favore|água, por favor
+j'ai besoin d'aide|I need help|ich brauche Hilfe|necesito ayuda|ho bisogno di aiuto|preciso de ajuda
+appelez une ambulance|call an ambulance|rufen Sie einen Krankenwagen|llame a una ambulancia|chiami un'ambulanza|chame uma ambulância
+où est la gare ?|where is the train station?|wo ist der Bahnhof?|¿dónde está la estación de tren?|dov'è la stazione?|onde fica a estação?
+je suis perdu|I'm lost|ich habe mich verirrt|estoy perdido|mi sono perso|estou perdido
+à gauche|to the left|nach links|a la izquierda|a sinistra|à esquerda
+à droite|to the right|nach rechts|a la derecha|a destra|à direita
+tout droit|straight ahead|geradeaus|todo recto|sempre dritto|sempre em frente
+je suis allergique aux arachides|I'm allergic to peanuts|ich bin allergisch gegen Erdnüsse|soy alérgico a los cacahuetes|sono allergico alle arachidi|sou alérgico a amendoins
+je ne mange pas de viande|I don't eat meat|ich esse kein Fleisch|no como carne|non mangio carne|não como carne
+quelle heure est-il ?|what time is it?|wie spät ist es?|¿qué hora es?|che ore sono?|que horas são?
+aujourd'hui|today|heute|hoy|oggi|hoje
+demain|tomorrow|morgen|mañana|domani|amanhã
+hier|yesterday|gestern|ayer|ieri|ontem
+lundi|Monday|Montag|lunes|lunedì|segunda-feira
+mardi|Tuesday|Dienstag|martes|martedì|terça-feira
+mercredi|Wednesday|Mittwoch|miércoles|mercoledì|quarta-feira
+jeudi|Thursday|Donnerstag|jueves|giovedì|quinta-feira
+vendredi|Friday|Freitag|viernes|venerdì|sexta-feira
+samedi|Saturday|Samstag|sábado|sabato|sábado
+dimanche|Sunday|Sonntag|domingo|domenica|domingo
+un|one|eins|uno|uno|um
+deux|two|zwei|dos|due|dois
+trois|three|drei|tres|tre|três
+quatre|four|vier|cuatro|quattro|quatro
+cinq|five|fünf|cinco|cinque|cinco
+six|six|sechs|seis|sei|seis
+sept|seven|sieben|siete|sette|sete
+huit|eight|acht|ocho|otto|oito
+neuf|nine|neun|nueve|nove|nove
+dix|ten|zehn|diez|dieci|dez
+je t'aime|I love you|ich liebe dich|te quiero|ti amo|amo-te
+félicitations|congratulations|herzlichen Glückwunsch|felicidades|congratulazioni|parabéns
+bon appétit|enjoy your meal|guten Appetit|buen provecho|buon appetito|bom apetite
+santé|cheers|Prost|salud|salute|saúde`.split('\n').map(l=>l.split('|'));
+const LC=['fr','en','de','es','it','pt'],NAME2CODE={Français:'fr',Anglais:'en',Espagnol:'es',Allemand:'de',Italien:'it',Portugais:'pt',Arabe:'ar',Chinois:'zh'};
+const nrm=t=>norm(t).replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const PBX=LC.map((_,c)=>{const m=new Map();PB.forEach((r,i)=>m.set(nrm(r[c]),i));return m});
+const SW={fr:'le la les un une des du de et est je tu il elle nous vous ils elles pas pour que qui dans avec sur ce cette mon ma mes au aux en ne se sont ont suis mais ou comment quel quelle fait tres bien a',en:'the and is are you we they not for that this with have it of to in my he she was be at on as do does',de:'der die das und ist ich du sie wir nicht fur mit ein eine zu den dem von auf es sind war ja nein bin',es:'el los las una es yo usted para con por mi que en un se no esta donde como',it:'il lo gli sono mi ti che di non per con una un e della dove come',pt:'os um uma que nao para com em eu voce meu ao tenho sou onde'};
+function guessLang(t){const n=nrm(t);for(let c=0;c<6;c++)if(PBX[c].has(n))return LC[c];const w=n.split(' '),sc={fr:0.5,en:0,de:0,es:0,it:0,pt:0};
+for(const k in SW){const set=new Set(SW[k].split(' '));sc[k]+=w.filter(x=>set.has(x)).length}
+if(/[ñ¿¡]/.test(t))sc.es+=3;if(/[ßäöü]/i.test(t))sc.de+=3;if(/[ãõ]/i.test(t))sc.pt+=3;if(/[éèêçœ]/i.test(t))sc.fr+=1;if(/[ìò]/i.test(t))sc.it+=2;
+let best=null,bs=0;for(const k in sc)if(sc[k]>bs){bs=sc[k];best=k}return best}
+function pbTranslate(text,toCode,fromCode){const tc=LC.indexOf(toCode);if(tc<0)return null;const segs=(text.match(/[^.!?…\n]+[.!?…]*/g)||[]).map(x=>x.trim()).filter(Boolean);let ok=0,fc=fromCode?LC.indexOf(fromCode):-1;
+const out=segs.map(sg=>{const n=nrm(sg);let hit=-1;const cols=fc>=0?[fc]:LC.map((_,i)=>i);for(const c of cols)if(PBX[c].has(n)){hit=PBX[c].get(n);if(fc<0)fc=c;break}
+if(hit<0)for(const c of cols){let best=-1,bl=0;PBX[c].forEach((i,k)=>{if(k.length>=4&&n.includes(k)&&k.length>bl&&n.length<=k.length*2){best=i;bl=k.length}});if(best>=0){hit=best;if(fc<0)fc=c;break}}
+if(hit>=0){ok++;return PB[hit][tc]}return '['+sg+' — non couvert hors ligne]'});return{text:out.join('\n'),ok,total:segs.length}}
+function localAnswer(q){const t=toolAnswer(q);if(t)return t;
+const m=q.match(/(?:comment (?:dit-on|on dit|dire)|traduis(?:-moi)?|traduire)\s+[«"“]?(.+?)[»"”]?\s+(?:en|vers|dans)\s+([A-Za-zÀ-ÿ]+)/i);
+if(m){const lang=m[2].charAt(0).toUpperCase()+m[2].slice(1).toLowerCase(),code=NAME2CODE[lang];if(code){const r=pbTranslate(m[1],code,'fr');if(r&&r.ok&&r.ok===r.total)return '« '+m[1]+' » en '+lang.toLowerCase()+' : '+r.text+'\n(phrase courante, traduite hors ligne)'}}
+const f=kbFind(q,1,2);if(f.length)return 'Réponse tirée de mes fiches hors ligne — '+f[0][2]+' :\n'+f[0][4]+'\n\n(Repères généraux. Pour une réponse sur mesure, connecte un cerveau IA ou télécharge l’IA hors ligne dans Réglages.)';return ''}
+const MLD={tr:'Xenova/nllb-200-distilled-600M',stt:'Xenova/whisper-tiny',llm:'onnx-community/Qwen2.5-0.5B-Instruct'};
+const MLS=()=>Object.assign({tr:false,stt:false,llm:false,trId:MLD.tr,sttId:MLD.stt,llmId:MLD.llm},data.settings.ml||{});
+const MLon=k=>!!MLS()[k];
+const ML={lib:null,pipes:{},opts:{llm:()=>({dtype:'q4',device:navigator.gpu?'webgpu':'wasm'})}};
+async function mlPipe(k,task,progress){
+  // Réutilise uniquement les modèles réellement chargés ; une erreur ne doit jamais
+  // laisser une Promise rejetée en cache (ancien bug : toutes les tentatives échouaient).
+  if(ML.pipes[k]) return ML.pipes[k];
+  const loading=(async()=>{
+    if(!ML.lib){
+      try{
+        ML.lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+        try{ML.lib.env.allowLocalModels=false;ML.lib.env.allowRemoteModels=true;}catch{}
+      }catch(e){
+        const detail=e&&e.message?e.message:String(e);
+        if(location.protocol==='file:') throw Error('Le navigateur bloque probablement le chargement du moteur IA depuis un fichier local (file://). Ouvre WARREN depuis une adresse HTTPS ou un serveur local, puis réessaie. Détail : '+detail);
+        throw Error('Impossible de charger le moteur Transformers.js. Vérifie Internet, puis réessaie. Détail : '+detail);
+      }
+    }
+    try{
+      return await ML.lib.pipeline(task,MLS()[k+'Id'],{progress_callback:progress,...(ML.opts[k]?ML.opts[k]():{})});
+    }catch(e){
+      const detail=e&&e.message?e.message:String(e);
+      throw Error('Modèle « '+MLS()[k+'Id']+' » non chargé. Vérifie la connexion, le nom du modèle et l’espace mémoire disponible. Détail : '+detail);
+    }
+  })();
+  ML.pipes[k]=loading;
+  try{const pipe=await loading;ML.pipes[k]=pipe;return pipe;}
+  catch(e){delete ML.pipes[k];throw e;}
+}
+const mlProg=label=>{const seen={};return p=>{if(p&&p.status==='progress'&&p.file){seen[p.file]=p.progress||0;const v=Object.values(seen);$('#mlInfo').textContent=label+' : '+Math.round(v.reduce((a,b)=>a+b,0)/v.length)+' % ('+v.length+' fichier(s))'}}};
+const NLLB={fr:'fra_Latn',en:'eng_Latn',de:'deu_Latn',es:'spa_Latn',it:'ita_Latn',pt:'por_Latn',ar:'arb_Arab',zh:'zho_Hans'};
+async function mlTranslate(text,from,to){const p=await mlPipe('tr','translation',mlProg('Traduction'));const parts=text.match(/[^.!?…\n]+[.!?…]*/g)||[text],out=[];for(const sg of parts){const r=await p(sg.trim(),{src_lang:NLLB[from]||'eng_Latn',tgt_lang:NLLB[to]||'eng_Latn',max_new_tokens:200});out.push(r[0].translation_text)}return out.join(' ')}
+async function localChat(prompt,useHist,q){const g=await mlPipe('llm','text-generation',mlProg('Modèle de langue')),mem=ctxMem(6,q),hist=(useHist?data.chat.slice(-7,-1):[]).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
+const o=await g([{role:'system',content:sysFull()+(mem?'\n\nMÉMOIRE :\n'+mem:'')},...hist,{role:'user',content:prompt}],{max_new_tokens:300,do_sample:false});const t=o[0].generated_text,last=Array.isArray(t)?t[t.length-1].content:String(t);if(!last||!last.trim())throw Error('réponse vide');return last.trim()}
+async function translateSmart(text,toName,opts={}){const to=NAME2CODE[toName]||'en';
+if(!opts.offlineOnly&&navigator.onLine!==false&&(brainsOn()||data.settings.serverUrl)){try{const tr=await askAI('Détecte la langue du texte puis traduis-le en '+toName+'. Réponds uniquement par la traduction.\n\n'+text,false,text);return{text:tr,how:'IA connectée'}}catch(e){}}
+if(MLon('tr')){try{return{text:await mlTranslate(text,guessLang(text)||'fr',to),how:'modèle embarqué, hors ligne'}}catch(e){}}
+const r=pbTranslate(text,to);if(r&&r.ok)return{text:r.text,how:'phrases courantes hors ligne ('+r.ok+'/'+r.total+' traduites)'};
+throw Error('Hors ligne, je ne traduis que des phrases courantes ('+toName+' n’est pas couvert ou le texte est libre). Télécharge l’IA hors ligne dans Réglages ou reconnecte-toi.')}
+async function liveTr(prompt,spoken,side,target){let err;if(brainsOn()||data.settings.serverUrl){try{return await askAI(prompt,false,spoken)}catch(e){err=e}}
+const toC=side==='other'?'fr':target.slice(0,2),fromC=side==='other'?target.slice(0,2):'fr';
+if(MLon('tr')){try{return await mlTranslate(spoken,fromC,toC)}catch(e){err=e}}
+const r=pbTranslate(spoken,toC,fromC);if(r&&r.ok&&r.ok===r.total)return r.text;throw err||Error('hors ligne, seules les phrases courantes sont traduites')}
+const trRun=async off=>{const t=$('#sourceText').value.trim();if(!t)return;$('#translation').textContent='Traduction en cours…';$('#trNote').textContent='';try{const r=await translateSmart(t,$('#targetLang').value,{offlineOnly:off});$('#translation').textContent=r.text;$('#trNote').textContent='Traduit par : '+r.how;speakIt(r.text.replace(/\[[^\]]*non couvert[^\]]*\]/g,''),LANG[$('#targetLang').value])}catch(e){$('#translation').textContent='Traduction impossible : '+e.message}};
+$('#translateBtn').onclick=()=>trRun(false);$('#trOffline').onclick=()=>trRun(true);
+let trRec=null;
+function recordAudio(maxMs){let stopFn;const promise=(async()=>{const st=await navigator.mediaDevices.getUserMedia({audio:true});const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();await new Promise(res=>{const t=setTimeout(res,maxMs);stopFn=()=>{clearTimeout(t);res()}});rec.stop();await done;st.getTracks().forEach(x=>x.stop());
+const buf=await new Blob(ch).arrayBuffer(),ctx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:16000}),ab=await ctx.decodeAudioData(buf);try{ctx.close()}catch{}return ab.getChannelData(0)})();return{promise,stop:()=>stopFn&&stopFn()}}
+$('#trVoice').onclick=async()=>{const note=$('#trNote'),btn=$('#trVoice');if(trRec){trRec.stop();return}
+if(!navigator.mediaDevices||!window.isSecureContext){note.textContent='Le micro demande une connexion sécurisée (https ou localhost).';return}
+if(!MLon('stt')){note.textContent='Active « Voix → texte (Whisper) » et télécharge-le dans Réglages → IA hors ligne.';return}
+btn.textContent='⏹ Arrêter';note.textContent='J’écoute… (appuie pour arrêter, 15 s maximum)';trRec=recordAudio(15000);
+try{const audio=await trRec.promise;trRec=null;btn.textContent='🎙 Voix → traduction';note.textContent='Transcription…';const p=await mlPipe('stt','automatic-speech-recognition',mlProg('Voix')),res=await p(audio,{task:'transcribe'}),text=(res&&res.text||'').trim();
+if(!text){note.textContent='Je n’ai rien entendu.';return}$('#sourceText').value=text;note.textContent='Entendu : « '+text+' »\nTraduction…';await trRun(true)}catch(e){trRec=null;btn.textContent='🎙 Voix → traduction';note.textContent='Voix impossible : '+e.message}};
+function drawML(){const s=MLS();$('#mlTr').checked=s.tr;$('#mlStt').checked=s.stt;$('#mlLlm').checked=s.llm;$('#mlTrId').value=s.trId;$('#mlSttId').value=s.sttId;$('#mlLlmId').value=s.llmId}
+$('#mlDl').onclick=async()=>{const info=$('#mlInfo'),s=data.settings.ml=Object.assign(MLS(),{tr:$('#mlTr').checked,stt:$('#mlStt').checked,llm:$('#mlLlm').checked,trId:$('#mlTrId').value.trim()||MLD.tr,sttId:$('#mlSttId').value.trim()||MLD.stt,llmId:$('#mlLlmId').value.trim()||MLD.llm});save();
+if(!(s.tr||s.stt||s.llm)){info.textContent='Coche au moins un composant.';return}
+info.textContent=location.protocol==='file:'?'⚠️ WARREN est ouvert directement depuis Mes fichiers (file://). Sur Android/Chrome, ce mode peut bloquer le moteur IA ou ses téléchargements. Pour les modèles IA, utilise une adresse HTTPS ou un serveur local. Les fonctions simples hors ligne restent disponibles.\n':(!window.caches?'⚠️ Cache navigateur indisponible : les modèles peuvent être retéléchargés.\n':'');
+for(const [k,task,label] of[['tr','translation','Traduction'],['stt','automatic-speech-recognition','Voix'],['llm','text-generation','Questions-réponses']].filter(j=>s[j[0]])){try{info.textContent+='Téléchargement : '+label+'…\n';ML.pipes[k]=null;await mlPipe(k,task,mlProg(label));info.textContent+='✅ '+label+' prêt\n'}catch(e){info.textContent+='❌ '+label+' : '+e.message+'\n'}}};
+drawChat();drawMem();drawTasks();drawStatus();if(locked())tab('chat');
+
+
+</script></body></html>
